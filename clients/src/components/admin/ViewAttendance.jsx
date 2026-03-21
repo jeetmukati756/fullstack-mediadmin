@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-function ViewAttendance() {
+export default function ViewAttendance() {
   const API = "https://fullstack-mediadmin.onrender.com";
   const token = localStorage.getItem("token");
 
@@ -202,4 +202,3 @@ function ViewAttendance() {
     </div>
   );
 }
-export default ViewAttendance();
