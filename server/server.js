@@ -111,7 +111,115 @@ app.get("/health", (req, res) => {
 app.get("/", (req, res) => {
   res.send("MediAdmin Backend Running 🚀");
 });
+app.get("/api/user-attendance", authenticateToken, async (req,res)=>{
+  const { searchKey, value, from, to } = req.query;
+if (!from || !to) {
+  return res.status(400).json({ message: "Date range required" });
+}
+  if(req.user.role !== "admin"){
+    return res.status(403).json({message:"Admin only"})
+  }
 
+  try{
+    const allowedKeys = ["email", "phone"];
+
+if (!allowedKeys.includes(searchKey)) {
+  return res.status(400).json({ message: "Invalid search key" });
+}
+
+const user = await pool.query(
+  `SELECT id FROM users WHERE ${searchKey}=$1`,
+  [value]
+);
+
+    if(user.rows.length === 0){
+      return res.json({records:[],summary:null})
+    }
+
+    const userId = user.rows[0].id;
+
+    const result = await pool.query(
+      `SELECT date,status FROM attendance 
+       WHERE user_id=$1 AND date BETWEEN $2 AND $3
+       ORDER BY date ASC`,
+      [userId, from, to]
+    );
+
+    const records = result.rows;
+
+    let present = 0, absent = 0;
+
+    records.forEach(r=>{
+      if(r.status==="present") present++;
+      if(r.status==="absent") absent++;
+    });
+
+    const totalDays =
+      (new Date(to) - new Date(from)) / (1000*60*60*24) + 1;
+
+    const notRecorded = totalDays - records.length;
+
+    res.json({
+      records,
+      summary:{ present, absent, notRecorded }
+    });
+
+  }catch(err){
+    console.error(err)
+    res.status(500).json({message:"Server error"})
+  }
+});
+app.get("/api/all-attendance-stats", authenticateToken, async (req,res)=>{
+  const { from, to } = req.query;
+if (!from || !to) {
+  return res.status(400).json({ message: "Date range required" });
+}
+  if(req.user.role !== "admin"){
+    return res.status(403).json({message:"Admin only"})
+  }
+
+  try{
+    const users = await pool.query(
+      `SELECT id, firstname || ' ' || lastname AS name FROM users WHERE role='staff'`
+    );
+
+    const result = [];
+
+    for(const u of users.rows){
+      const data = await pool.query(
+        `SELECT status, COUNT(*) FROM attendance
+         WHERE user_id=$1 AND date BETWEEN $2 AND $3
+         GROUP BY status`,
+        [u.id, from, to]
+      );
+
+      let present=0, absent=0;
+
+      data.rows.forEach(r=>{
+        if(r.status==="present") present = parseInt(r.count);
+        if(r.status==="absent") absent = parseInt(r.count);
+      });
+
+      const totalDays =
+        (new Date(to) - new Date(from)) / (1000*60*60*24) + 1;
+
+      const notRecorded = totalDays - (present + absent);
+
+      result.push({
+        name:u.name,
+        present,
+        absent,
+        notRecorded
+      });
+    }
+
+    res.json(result);
+
+  }catch(err){
+    console.error(err)
+    res.status(500).json({message:"Server error"})
+  }
+});
 app.get("/api/users", authenticateToken, async (req, res) => {
   try {
 
@@ -138,6 +246,68 @@ ORDER BY id DESC
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Server error" });
+  }
+});
+app.delete("/api/attendance/user", authenticateToken, async (req,res)=>{
+  const { searchKey, value, from, to } = req.body;
+if (!from || !to) {
+  return res.status(400).json({ message: "Date range required" });
+}
+  if(req.user.role !== "admin"){
+    return res.status(403).json({message:"Admin only"})
+  }
+
+  try{
+    const allowedKeys = ["email", "phone"];
+
+if (!allowedKeys.includes(searchKey)) {
+  return res.status(400).json({ message: "Invalid search key" });
+}
+
+const user = await pool.query(
+  `SELECT id FROM users WHERE ${searchKey}=$1`,
+  [value]
+);
+
+    if(user.rows.length === 0){
+      return res.json({message:"User not found"})
+    }
+
+    const userId = user.rows[0].id;
+
+    await pool.query(
+      `DELETE FROM attendance 
+       WHERE user_id=$1 AND date BETWEEN $2 AND $3`,
+      [userId, from, to]
+    );
+
+    res.json({message:"Deleted"});
+
+  }catch(err){
+    console.error(err)
+    res.status(500).json({message:"Server error"})
+  }
+});
+app.delete("/api/attendance/all", authenticateToken, async (req,res)=>{
+  const { from, to } = req.body;
+if (!from || !to) {
+  return res.status(400).json({ message: "Date range required" });
+}
+  if(req.user.role !== "admin"){
+    return res.status(403).json({message:"Admin only"})
+  }
+
+  try{
+    await pool.query(
+      `DELETE FROM attendance WHERE date BETWEEN $1 AND $2`,
+      [from, to]
+    );
+
+    res.json({message:"All deleted"});
+
+  }catch(err){
+    console.error(err)
+    res.status(500).json({message:"Server error"})
   }
 });
 app.delete("/api/users/:id", authenticateToken, async (req, res) => {

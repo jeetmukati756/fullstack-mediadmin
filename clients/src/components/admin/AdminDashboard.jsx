@@ -19,6 +19,7 @@ function AdminDashboard() {
     { name: "Posters", path: "/admin/posters" },
     { name: "Attendance", path: "/admin/attendance" },
     { name: "Register User", path: "/admin/register" },
+    { name: "View Attendance", path: "/admin/view-attendance" },
   ];
 
   return (
