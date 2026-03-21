@@ -1,0 +1,286 @@
+import { useEffect, useState } from "react";
+
+function Applications() {
+  const [applications, setApplications] = useState([]);
+  const [filtered, setFiltered] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [search, setSearch] = useState("");
+  const [searchKey, setSearchKey] = useState("firstName");
+
+  const token = localStorage.getItem("token");
+  const API = "https://fullstack-mediadmin.onrender.com";
+
+  const fetchApplications = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`${API}/api/applications`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      const data = await res.json();
+      if (!res.ok) return alert(data.message);
+
+      setApplications(data);
+      setFiltered(data);
+    } catch (err) {
+      console.error(err);
+      alert("Failed to load applications");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const deleteApplication = async (id) => {
+    if (!window.confirm("Delete this application?")) return;
+
+    try {
+      const res = await fetch(`${API}/api/applications/${id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      const data = await res.json();
+      if (!res.ok) return alert(data.message);
+
+      setApplications((prev) => prev.filter((a) => a.id !== id));
+      setFiltered((prev) => prev.filter((a) => a.id !== id));
+    } catch (err) {
+      console.error(err);
+      alert("Delete failed");
+    }
+  };
+
+  useEffect(() => {
+    fetchApplications();
+  }, []);
+
+  useEffect(() => {
+    const q = search.toLowerCase();
+    setFiltered(
+      applications.filter((a) => {
+        const value = a[searchKey];
+        if (!value) return false;
+        return value.toString().toLowerCase().includes(q);
+      })
+    );
+  }, [search, applications]);
+
+  const formatDate = (date) => {
+    return new Date(date).toLocaleDateString();
+  };
+
+  return (
+    <>
+      <style>{`
+        .app-container {
+          padding: 10px;
+        }
+
+        .app-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          flex-wrap: wrap;
+          margin-bottom: 20px;
+        }
+
+        .app-header h2 {
+          font-size: 24px;
+          color: #1e293b;
+        }
+
+        .search-box {
+  padding: 10px 15px;
+  border-radius: 25px;
+  border: 1px solid #cbd5e1;
+  outline: none;
+  width: 100%;
+  min-width: 0;   /* 🔥 important fix for flex overflow */
+}
+
+        .grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+          gap: 20px;
+        }
+
+        .card {
+          background: rgba(255, 255, 255, 0.7);
+          backdrop-filter: blur(12px);
+          border-radius: 16px;
+          padding: 18px;
+          box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+          border: 1px solid rgba(255,255,255,0.4);
+          transition: 0.3s ease;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+        }
+
+        .card:hover {
+          transform: translateY(-5px);
+          box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+        }
+
+        .name {
+          font-size: 18px;
+          font-weight: 600;
+          margin-bottom: 10px;
+          color: #0f172a;
+        }
+
+        .info {
+          font-size: 14px;
+          color: #475569;
+          margin-bottom: 6px;
+          word-break: break-word;
+        }
+
+        .badge {
+          display: inline-block;
+          padding: 4px 10px;
+          border-radius: 20px;
+          background: #e0f2fe;
+          color: #0369a1;
+          font-size: 12px;
+          margin-top: 5px;
+        }
+
+        .delete-btn {
+          margin-top: 15px;
+          padding: 10px;
+          border: none;
+          border-radius: 10px;
+          background: linear-gradient(135deg, #ef4444, #dc2626);
+          color: white;
+          cursor: pointer;
+          font-weight: 500;
+          transition: 0.2s;
+        }
+
+        .delete-btn:hover {
+          opacity: 0.85;
+        }
+
+        .empty {
+          text-align: center;
+          padding: 40px;
+          color: #64748b;
+        }
+
+        @media (max-width: 500px) {
+          .app-header {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 10px;
+          }
+        }
+@media (max-width: 300px) {
+  .app-header > div {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .search-box {
+    width: 80%;
+  }
+}
+        @media (max-width: 350px) {
+          .grid {
+            grid-template-columns: 1fr;
+          }
+
+          .card {
+            padding: 14px;
+          }
+
+          .name {
+            font-size: 16px;
+          }
+
+          .info {
+            font-size: 13px;
+          }
+        }
+      `}</style>
+
+      <div className="app-container">
+        <div className="app-header">
+          <h2>Applications</h2>
+
+          <div
+  style={{
+    display: "flex",
+    gap: "10px",
+    flexWrap: "wrap",
+    width: "100%"
+  }}
+>
+            <select
+              value={searchKey}
+              onChange={(e) => {
+                setSearchKey(e.target.value);
+                setSearch("");
+              }}
+              className="search-box"
+            >
+              <option value="firstName">First Name</option>
+              <option value="lastName">Last Name</option>
+              <option value="email">Email</option>
+              <option value="phone">Phone</option>
+              <option value="dob">DOB</option>
+              <option value="address">Address</option>
+              <option value="qualification">Qualification</option>
+              <option value="experience">Experience</option>
+              <option value="position">Position</option>
+            </select>
+
+            <input
+              type="text"
+              placeholder={`Search ${searchKey}`}
+              className="search-box"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+        </div>
+
+        {loading ? (
+          <div className="empty">Loading applications...</div>
+        ) : filtered.length === 0 ? (
+          <div className="empty">No applications found</div>
+        ) : (
+          <div className="grid">
+            {filtered.map((app) => (
+              <div key={app.id} className="card">
+                <div>
+                  <div className="name">
+                    {app.firstName} {app.lastName}
+                  </div>
+
+                  <div className="info"><b>Email:</b> {app.email}</div>
+                  <div className="info"><b>Phone:</b> {app.phone}</div>
+                  <div className="info"><b>DOB:</b> {formatDate(app.dob)}</div>
+                  <div className="info"><b>Address:</b> {app.address}</div>
+                  <div className="info"><b>Qualification:</b> {app.qualification}</div>
+                  <div className="info"><b>Experience:</b> {app.experience} yrs</div>
+
+                  <div className="badge">{app.position}</div>
+                </div>
+
+                <button
+                  className="delete-btn"
+                  onClick={() => deleteApplication(app.id)}
+                >
+                  Delete
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+
+export default Applications;

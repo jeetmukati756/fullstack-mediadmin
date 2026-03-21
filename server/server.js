@@ -1,0 +1,850 @@
+const express = require("express");
+const cors = require("cors");
+const path = require("path");
+const fs = require("fs");
+const jwt = require("jsonwebtoken");
+const bcrypt = require("bcrypt");
+const multer = require("multer");
+require("dotenv").config();
+const { Pool } = require("pg");
+const { body, validationResult } = require("express-validator");
+const helmet = require("helmet");
+const rateLimit = require("express-rate-limit");
+const SibApiV3Sdk = require("sib-api-v3-sdk");
+
+const app = express();
+
+
+const client = SibApiV3Sdk.ApiClient.instance;
+const apiKey = client.authentications["api-key"];
+
+apiKey.apiKey = process.env.BREVO_API_KEY;
+
+const apiInstance = new SibApiV3Sdk.TransactionalEmailsApi();
+
+const PORT = process.env.PORT || 5000;
+const SECRET_KEY = process.env.SECRET_KEY;
+const { v2: cloudinary } = require("cloudinary");
+const { CloudinaryStorage } = require("multer-storage-cloudinary");
+
+cloudinary.config({
+  cloud_name: process.env.CLOUD_NAME,
+  api_key: process.env.API_KEY,
+  api_secret: process.env.API_SECRET
+});
+/* ---------------- SECURITY ---------------- */
+app.use(
+  helmet({
+    crossOriginResourcePolicy: false,
+    contentSecurityPolicy: false
+  })
+);
+app.set("trust proxy", 1);
+
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 100,
+  message: "Too many requests, try again later",
+}); 
+
+
+app.use(limiter);
+
+/* ---------------- MIDDLEWARE ---------------- */
+
+app.use(
+  cors({
+    origin: [
+      "https://fullstack-mediadmin.vercel.app",
+      "http://localhost:5173",
+    ],
+    methods: ["GET", "POST", "PUT", "DELETE"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+    credentials: true,
+  })
+);
+
+app.use(express.json());
+
+/* ---------------- DATABASE ---------------- */
+
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: {
+    rejectUnauthorized: false,
+  },
+  max: 10,
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 5000,
+});
+pool.on("error",(err)=>{
+  console.error("Unexpected DB error",err)
+})
+
+/* ---------------- AUTH MIDDLEWARE ---------------- */
+
+const authenticateToken = (req, res, next) => {
+  const authHeader = req.headers["authorization"];
+
+  if (!authHeader) {
+    return res.status(401).json({ message: "Access Denied" });
+  }
+
+  const token = authHeader.split(" ")[1];
+
+  jwt.verify(token, SECRET_KEY, (err, user) => {
+    if (err) {
+      return res.status(403).json({ message: "Invalid Token" });
+    }
+
+    req.user = user;
+    next();
+  });
+};
+
+/* ---------------- HEALTH ROUTES ---------------- */
+
+app.get("/health", (req, res) => {
+  res.status(200).send("OK");
+});
+
+app.get("/", (req, res) => {
+  res.send("MediAdmin Backend Running 🚀");
+});
+
+app.get("/api/users", authenticateToken, async (req, res) => {
+  try {
+
+    if (req.user.role !== "admin") {
+      return res.status(403).json({ message: "Admin only" });
+    }
+
+    const result = await pool.query(`
+      SELECT 
+        id,
+        firstname AS "firstName",
+        lastname AS "lastName",
+        email,
+        phone,
+        address,
+        role
+      FROM users
+WHERE role != 'admin'
+ORDER BY id DESC
+    `);
+
+    res.json(result.rows);
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Server error" });
+  }
+});
+app.delete("/api/users/:id", authenticateToken, async (req, res) => {
+  try {
+
+    if (req.user.role !== "admin") {
+      return res.status(403).json({ message: "Admin only" });
+    }
+
+    const id = req.params.id;
+
+    const result = await pool.query(
+      "DELETE FROM users WHERE id=$1 AND role!='admin' RETURNING *",
+      [id]
+    );
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    res.json({ message: "User deleted" });
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Server error" });
+  }
+});
+
+/* ---------------- UPLOAD SETUP ---------------- */
+
+const storage = new CloudinaryStorage({
+  cloudinary: cloudinary,
+  params: async (req) => {
+
+    const index = req.params.index;
+
+    return {
+  folder: "posters",
+  public_id: `poster${index}`,
+overwrite: true,
+invalidate: true,
+  resource_type: "image"
+};
+
+  }
+});
+
+const upload = multer({
+  storage,
+  fileFilter: (req, file, cb) => {
+    if (!file.mimetype.startsWith("image/")) {
+      return cb(new Error("Only images allowed"), false);
+    }
+    cb(null, true);
+  },
+  limits: {
+    fileSize: 2 * 1024 * 1024,
+  },
+});
+
+/* ---------------- POSTER UPLOAD ---------------- */
+
+app.post(
+  "/api/upload-poster/:index",
+  authenticateToken,
+  async (req,res,next)=>{
+    if(req.user.role !== "admin"){
+      return res.status(403).json({message:"Admin only"})
+    }
+    next()
+  },
+  upload.single("poster"),
+  async (req, res) => {
+
+    if (!req.file) {
+      return res.status(400).json({ message: "No file uploaded" });
+    }
+
+    res.json({
+      message: "Poster updated successfully",
+      url: req.file.path
+    });
+
+  }
+);
+const otpLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  max: 3,
+  message: "Too many OTP requests. Try again later",
+});
+app.post("/api/send-reset-otp", otpLimiter, async (req,res)=>{
+
+const { email } = req.body
+
+if(!email || !email.includes("@")){
+return res.status(400).json({message:"Valid email required"})
+}
+
+
+try{
+
+const user = await pool.query(
+"SELECT * FROM users WHERE email=$1",
+[email]
+)
+
+if(user.rows.length === 0){
+return res.status(404).json({message:"Email not registered"})
+}
+
+
+
+const existingOTP = await pool.query(
+"SELECT * FROM password_resets WHERE email=$1 AND expires_at > NOW()",
+[email]
+)
+
+if(existingOTP.rows.length > 0){
+return res.status(400).json({message:"OTP already sent. Wait 5 minutes"})
+}
+const otp = Math.floor(100000 + Math.random()*900000).toString()
+
+const expires = new Date(Date.now() + 5*60*1000)
+await pool.query(
+  "DELETE FROM password_resets WHERE expires_at < NOW()"
+);
+await pool.query(
+"INSERT INTO password_resets(email,otp,expires_at) VALUES($1,$2,$3)",
+[email,otp,expires]
+)
+
+const emailSender = new SibApiV3Sdk.SendSmtpEmail()
+
+emailSender.subject = "Password Reset OTP"
+emailSender.htmlContent = `<h2>Your OTP: ${otp}</h2><p>Valid for 5 minutes</p>`
+emailSender.sender = {name:"MediAdmin",email:"jeetmukati756@gmail.com"}
+emailSender.to = [{email}]
+
+await apiInstance.sendTransacEmail(emailSender)
+
+res.json({message:"OTP sent to email"})
+
+}catch(err){
+console.error(err)
+res.status(500).json({message:"Server error"})
+}
+
+})
+app.post("/api/verify-reset-otp", async (req,res)=>{
+try{
+
+const {email,otp} = req.body
+
+const result = await pool.query(
+"SELECT * FROM password_resets WHERE email=$1 AND otp=$2 ORDER BY id DESC LIMIT 1",
+[email,otp]
+)
+
+if(result.rows.length === 0){
+return res.status(400).json({message:"Invalid OTP"})
+}
+
+const record = result.rows[0]
+
+if(new Date(record.expires_at) < new Date()){
+return res.status(400).json({message:"OTP expired"})
+}
+
+await pool.query(
+"UPDATE password_resets SET verified=true WHERE id=$1 AND verified=false",
+[record.id]
+)
+
+res.json({message:"OTP verified"})
+
+}catch(err){
+console.error(err)
+res.status(500).json({message:"Server error"})
+}
+})
+app.post("/api/reset-password", async (req,res)=>{
+try{
+
+const { email, newPassword } = req.body
+
+if(!email || !email.includes("@")){
+  return res.status(400).json({message:"Valid email required"})
+}
+
+if(!newPassword || newPassword.length < 6){
+return res.status(400).json({message:"Password must be at least 6 characters"})
+}
+
+const reset = await pool.query(
+"SELECT * FROM password_resets WHERE email=$1 AND verified=true AND expires_at > NOW() ORDER BY id DESC LIMIT 1",
+[email]
+)
+
+if(reset.rows.length === 0){
+return res.status(400).json({message:"OTP not verified"})
+}
+
+const hashed = await bcrypt.hash(newPassword,10)
+
+await pool.query(
+"UPDATE users SET password=$1 WHERE email=$2",
+[hashed,email]
+)
+
+await pool.query(
+"DELETE FROM password_resets WHERE email=$1",
+[email]
+)
+
+res.json({message:"Password updated successfully"})
+
+}catch(err){
+console.error(err)
+res.status(500).json({message:"Server error"})
+}
+})
+/* ---------------- LOGIN ---------------- */
+
+app.post(
+  "/api/login",
+  [
+    body("email").isEmail(),
+body("password").notEmpty(),
+  ],
+  async (req, res) => {
+
+    const errors = validationResult(req);
+
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ message: "Invalid input" });
+    }
+
+    try {
+
+      const { email, password } = req.body;
+
+      const result = await pool.query(
+        "SELECT * FROM users WHERE email=$1",
+        [email]
+      );
+
+      const user = result.rows[0];
+
+      if (!user) {
+        return res.status(401).json({ message: "Invalid credentials" });
+      }
+
+      const isMatch = await bcrypt.compare(password, user.password);
+
+if (!isMatch) {
+  return res.status(401).json({ message: "Invalid credentials" });
+}
+
+if(user.role === "admin" && user.email !== "jeetmukati756@gmail.com"){
+return res.status(403).json({message:"Invalid admin account"})
+}
+
+
+
+      const token = jwt.sign(
+{ id:user.id, email:user.email, role:user.role },
+SECRET_KEY,
+{ expiresIn:"12h" }
+);
+
+      res.json({
+token,
+role:user.role,
+name:user.firstname
+});
+
+    } catch (err) {
+
+      console.error(err);
+      res.status(500).json({ message: "Server Error" });
+
+    }
+  }
+);
+
+/* ---------------- REGISTER ---------------- */
+
+app.post("/api/register", authenticateToken, async (req, res) => {
+
+  try {
+
+    if (req.user.role !== "admin") {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+
+    const { 
+  password,
+  role,
+  firstName,
+  lastName,
+  email,
+  phone,
+  address
+} = req.body;
+
+if(!password || password.length < 6){
+  return res.status(400).json({message:"Password must be at least 6 characters"})
+}
+
+const existing = await pool.query(
+  "SELECT * FROM users WHERE email=$1",
+  [email]
+);
+
+    if (existing.rows.length > 0) {
+      return res.status(400).json({ message: "Email already registered" });
+    }
+
+
+const hashedPassword = await bcrypt.hash(password, 10);
+
+await pool.query(
+`INSERT INTO users
+(password,role,firstname,lastname,email,phone,address)
+VALUES($1,$2,$3,$4,$5,$6,$7)`,
+[
+  hashedPassword,
+  role,
+  firstName,
+  lastName,
+  email,
+  phone,
+  address
+]
+);
+
+res.json({ message:"User Registered Successfully" });
+
+} catch(err){
+console.error(err)
+res.status(500).json({message:"Server Error"})
+}
+
+});
+
+/* ---------------- APPLICATIONS ---------------- */
+
+app.post("/api/applications", async (req, res) => {
+
+  try {
+
+    const {
+      firstName,
+      lastName,
+      email,
+      phone,
+      dob,
+      address,
+      position,
+      qualification,
+      experience,
+      license,
+    } = req.body;
+
+    await pool.query(
+      `INSERT INTO applications
+      (firstName,lastName,email,phone,dob,address,position,qualification,experience,license)
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+      [
+        firstName,
+        lastName,
+        email,
+        phone,
+        dob,
+        address,
+        position,
+        qualification,
+        experience,
+        license,
+      ]
+    );
+
+    res.json({ message: "Application submitted successfully" });
+
+  } catch (err) {
+
+    console.error(err);
+    res.status(500).json({ message: "Server Error" });
+
+  }
+
+});
+
+app.get("/api/applications", authenticateToken, async (req, res) => {
+  try {
+
+    if (req.user.role !== "admin") {
+      return res.status(403).json({ message: "Admin only" });
+    }
+
+   const result = await pool.query(`
+SELECT 
+  id,
+  firstname AS "firstName",
+  lastname AS "lastName",
+  email,
+  phone,
+  dob,
+  address,
+  position,
+  qualification,
+  experience,
+  license
+FROM applications
+ORDER BY id DESC
+`);
+
+    res.json(result.rows);
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Server error" });
+  }
+});
+
+app.delete("/api/applications/:id", authenticateToken, async (req, res) => {
+  try {
+
+    if (req.user.role !== "admin") {
+      return res.status(403).json({ message: "Admin only" });
+    }
+
+    const id = req.params.id;
+
+    await pool.query(
+      "DELETE FROM applications WHERE id=$1",
+      [id]
+    );
+
+    res.json({ message: "Application deleted" });
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Server error" });
+  }
+});
+
+/* ---------------- APPOINTMENTS ---------------- */
+
+app.post("/api/appointments",
+  [
+    body("name").notEmpty(),
+    body("email").isEmail(),
+    body("phone").notEmpty(),
+    body("appointmentDate").notEmpty()
+  ],
+  async (req, res) => {
+const errors = validationResult(req);
+if (!errors.isEmpty()) {
+  return res.status(400).json({ message: "Invalid input" });
+}
+  try {
+
+    const {
+      name,
+      email,
+      phone,
+      age,
+      gender,
+      symptoms,
+      appointmentDate,
+      doctorPriority,
+    } = req.body;
+
+    await pool.query(
+      `INSERT INTO appointments
+      (name,email,phone,age,gender,symptoms,appointmentDate,doctorPriority)
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8)`,
+      [
+        name,
+        email,
+        phone,
+        age,
+        gender,
+        symptoms,
+        appointmentDate,
+        doctorPriority,
+      ]
+    );
+
+    res.json({
+      message: "Thank you for your enquiry, our team will reach you!",
+    });
+
+  } catch (err) {
+
+    console.error(err);
+    res.status(500).json({ message: "Server Error" });
+
+  }
+
+});
+
+app.get("/api/appointments", authenticateToken, async (req, res) => {
+  try {
+
+    if (req.user.role !== "admin") {
+      return res.status(403).json({ message: "Admin only" });
+    }
+
+    const result = await pool.query(
+      `SELECT 
+  id,
+  name,
+  email,
+  phone,
+  age,
+  gender,
+  symptoms,
+  appointmentdate AS "appointmentDate",
+  doctorpriority AS "doctorPriority"
+FROM appointments
+ORDER BY id DESC`
+    );
+
+    res.json(result.rows);
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Server error" });
+  }
+});
+
+app.delete("/api/appointments/:id", authenticateToken, async (req, res) => {
+  try {
+
+    if (req.user.role !== "admin") {
+      return res.status(403).json({ message: "Admin only" });
+    }
+
+    const id = req.params.id;
+
+    await pool.query(
+      "DELETE FROM appointments WHERE id=$1",
+      [id]
+    );
+
+    res.json({ message: "Appointment deleted" });
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Server error" });
+  }
+});
+/* ---------------- ATTENDANCE ---------------- */
+
+app.get("/api/staff-users", authenticateToken, async (req,res)=>{
+  try {
+
+    if(req.user.role !== "admin"){
+      return res.status(403).json({message:"Admin only"})
+    }
+
+    const result = await pool.query(
+      "SELECT id, firstname AS \"firstName\", lastname AS \"lastName\" FROM users WHERE role='staff'"
+    )
+
+    res.json(result.rows)
+
+  } catch(err){
+    console.error(err)
+    res.status(500).json({message:"Server error"})
+  }
+})
+app.get("/api/attendance/:date", authenticateToken, async (req,res)=>{
+
+  if(req.user.role !== "admin"){
+    return res.status(403).json({message:"Admin only"})
+  }
+
+  const date = req.params.date
+
+  try{
+
+    const result = await pool.query(
+      "SELECT user_id,status FROM attendance WHERE date=$1",
+      [date]
+    )
+
+    res.json(result.rows)
+
+  }
+  catch(err){
+    console.error(err)
+    res.status(500).json({message:"Server error"})
+  }
+
+})
+app.get("/api/attendance-dates", authenticateToken, async (req,res)=>{
+
+  if(req.user.role !== "admin"){
+    return res.status(403).json({message:"Admin only"})
+  }
+
+  try{
+
+    const result = await pool.query(
+      "SELECT DISTINCT date FROM attendance"
+    )
+
+    const dates = result.rows.map(r=>r.date)
+
+    res.json(dates)
+
+  }
+  catch(err){
+    console.error(err)
+    res.status(500).json({message:"Server error"})
+  }
+
+})
+
+app.post("/api/attendance", authenticateToken, async (req,res)=>{
+
+  const {date,records} = req.body
+
+  if(!date || !records){
+    return res.status(400).json({message:"Invalid data"})
+  }
+
+  if(req.user.role !== "admin"){
+    return res.status(403).json({message:"Admin only"})
+  }
+
+  try{
+
+    await Promise.all(
+  records.map(async (r) => {
+
+    const existing = await pool.query(
+      "SELECT * FROM attendance WHERE user_id=$1 AND date=$2",
+      [r.user_id, date]
+    );
+
+    if (existing.rows.length > 0) {
+      await pool.query(
+        "UPDATE attendance SET status=$1 WHERE user_id=$2 AND date=$3",
+        [r.status, r.user_id, date]
+      );
+    } else {
+      await pool.query(
+        "INSERT INTO attendance(user_id,date,status) VALUES($1,$2,$3)",
+        [r.user_id, date, r.status]
+      );
+    }
+
+  })
+);
+
+    res.json({message:"Attendance saved"})
+
+  }
+  catch(err){
+    console.error(err)
+    res.status(500).json({message:"Server error"})
+  }
+
+})
+
+
+app.get("/api/my-attendance", authenticateToken, async (req,res)=>{
+  try {
+
+    const email = req.user.email;
+
+    const user = await pool.query(
+      "SELECT id FROM users WHERE email=$1",
+      [email]
+    );
+
+    if(user.rows.length === 0){
+      return res.status(404).json({message:"User not found"});
+    }
+
+    const userId = user.rows[0].id;
+
+    const result = await pool.query(
+      "SELECT date,status FROM attendance WHERE user_id=$1 ORDER BY date DESC",
+      [userId]
+    );
+
+    res.json(result.rows);
+
+  } catch(err){
+    console.error(err);
+    res.status(500).json({message:"Server error"});
+  }
+});
+/* ---------------- ERROR HANDLER ---------------- */
+
+app.use((err, req, res, next) => {
+  console.error(err.stack);
+  res.status(500).json({ message: "Internal Server Error" });
+});
+
+/* ---------------- START SERVER ---------------- */
+
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+});

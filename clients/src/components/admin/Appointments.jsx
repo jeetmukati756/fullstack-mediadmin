@@ -1,0 +1,281 @@
+import { useEffect, useState } from "react";
+
+function Appointments() {
+  const [appointments, setAppointments] = useState([]);
+  const [filtered, setFiltered] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [search, setSearch] = useState("");
+const [searchKey, setSearchKey] = useState("name");
+  const token = localStorage.getItem("token");
+  const API = "https://fullstack-mediadmin.onrender.com";
+
+  const fetchAppointments = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`${API}/api/appointments`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      const data = await res.json();
+      if (!res.ok) return alert(data.message);
+
+      setAppointments(data);
+      setFiltered(data);
+    } catch {
+      alert("Failed to load appointments");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const deleteAppointment = async (id) => {
+    if (!window.confirm("Delete this appointment?")) return;
+
+    const res = await fetch(`${API}/api/appointments/${id}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+
+    const data = await res.json();
+    if (!res.ok) return alert(data.message);
+
+    setAppointments((prev) => prev.filter((a) => a.id !== id));
+    setFiltered((prev) => prev.filter((a) => a.id !== id));
+  };
+
+  useEffect(() => {
+    fetchAppointments();
+  }, []);
+
+  useEffect(() => {
+  const q = search.toLowerCase();
+  setFiltered(
+    appointments.filter((a) => {
+      const value = a[searchKey];
+      if (!value) return false;
+      return value.toString().toLowerCase().includes(q);
+    })
+  );
+}, [search, searchKey, appointments]);
+
+  const formatDate = (date) => {
+  if (!date) return "N/A";
+
+  const d = new Date(date.split("T")[0]); // 👈 important
+
+  if (isNaN(d.getTime())) return "Invalid";
+
+  return d.toLocaleDateString("en-IN");
+};
+
+  return (
+    <>
+      <style>{`
+        .app-container {
+          padding: 10px;
+        }
+
+        .app-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          flex-wrap: wrap;
+          margin-bottom: 20px;
+        }
+
+        .app-header h2 {
+          font-size: 24px;
+          color: #1e293b;
+        }
+
+        .search-box {
+  padding: 10px 15px;
+  border-radius: 25px;
+  border: 1px solid #cbd5e1;
+  outline: none;
+  width: 100%;
+  min-width: 0;
+}
+
+        .grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+          gap: 20px;
+        }
+
+        .card {
+          background: rgba(255, 255, 255, 0.7);
+          backdrop-filter: blur(12px);
+          border-radius: 16px;
+          padding: 18px;
+          box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+          border: 1px solid rgba(255,255,255,0.4);
+          transition: 0.3s ease;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+
+          width: 100%;
+          min-width: 0;
+          box-sizing: border-box;
+        }
+
+        .card:hover {
+          transform: translateY(-5px);
+          box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+        }
+
+        .name {
+          font-size: 18px;
+          font-weight: 600;
+          margin-bottom: 10px;
+          color: #0f172a;
+        }
+
+        .info {
+          font-size: 14px;
+          color: #475569;
+          margin-bottom: 6px;
+          word-break: break-word;
+          overflow-wrap: anywhere;
+        }
+
+        .badge {
+          display: inline-block;
+          padding: 4px 10px;
+          border-radius: 20px;
+          background: #e0f2fe;
+          color: #0369a1;
+          font-size: 12px;
+          margin-top: 5px;
+        }
+
+        .delete-btn {
+          margin-top: 15px;
+          padding: 10px;
+          border: none;
+          border-radius: 10px;
+          background: linear-gradient(135deg, #ef4444, #dc2626);
+          color: white;
+          cursor: pointer;
+          font-weight: 500;
+          transition: 0.2s;
+        }
+
+        .delete-btn:hover {
+          opacity: 0.85;
+        }
+
+        .empty {
+          text-align: center;
+          padding: 40px;
+          color: #64748b;
+        }
+
+        @media (max-width: 500px) {
+          .app-header {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 10px;
+          }
+        }
+
+        @media (max-width: 350px) {
+          .grid {
+            grid-template-columns: 1fr;
+          }
+
+          .card {
+            padding: 14px;
+          }
+
+          .name {
+            font-size: 16px;
+          }
+
+          .info {
+            font-size: 13px;
+          }
+
+          .search-box {
+            width: 100%;
+          }
+        }
+      `}</style>
+
+      <div className="app-container">
+        <div className="app-header">
+          <h2>Appointments</h2>
+          <div
+  style={{
+    display: "flex",
+    gap: "10px",
+    flexWrap: "wrap",
+    width: "100%",
+  }}
+>
+  <select
+    value={searchKey}
+    onChange={(e) => {
+      setSearchKey(e.target.value);
+      setSearch("");
+    }}
+    className="search-box"
+  >
+    <option value="name">Name</option>
+    <option value="email">Email</option>
+    <option value="phone">Phone</option>
+    <option value="age">Age</option>
+    <option value="gender">Gender</option>
+    <option value="symptoms">Symptoms</option>
+    <option value="doctorPriority">Priority</option>
+    <option value="appointmentDate">Date</option>
+  </select>
+
+  <input
+    type="text"
+    placeholder={`Search ${searchKey}`}
+    className="search-box"
+    value={search}
+    onChange={(e) => setSearch(e.target.value)}
+  />
+</div>
+        </div>
+
+        {loading ? (
+          <div className="empty">Loading appointments...</div>
+        ) : filtered.length === 0 ? (
+          <div className="empty">No appointments found</div>
+        ) : (
+          <div className="grid">
+            {filtered.map((a) => (
+              <div key={a.id} className="card">
+                <div>
+                  <div className="name">{a.name}</div>
+
+                  <div className="info"><b>Email:</b> {a.email}</div>
+                  <div className="info"><b>Phone:</b> {a.phone}</div>
+                  <div className="info"><b>Age:</b> {a.age}</div>
+                  <div className="info"><b>Gender:</b> {a.gender}</div>
+                  <div className="info"><b>Symptoms:</b> {a.symptoms}</div>
+                  <div className="info"><b>Date:</b> {formatDate(a.appointmentDate)}</div>
+
+                  <div className="badge">{a.doctorPriority}</div>
+                </div>
+
+                <button
+                  className="delete-btn"
+                  onClick={() => deleteAppointment(a.id)}
+                >
+                  Delete
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+
+export default Appointments;
