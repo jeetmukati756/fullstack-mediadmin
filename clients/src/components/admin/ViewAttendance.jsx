@@ -51,12 +51,42 @@ export default function ViewAttendance() {
     mode === "user" ? fetchUserAttendance() : fetchAllStats();
   };
 
+  const deleteUserAttendance = async () => {
+    if (!value || !from || !to) return alert("Fill all fields");
+    if (!window.confirm("Delete user attendance?")) return;
+
+    await fetch(`${API}/api/attendance/user`, {
+      method: "DELETE",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ searchKey, value, from, to }),
+    });
+
+    alert("Deleted");
+  };
+
+  const deleteAllAttendance = async () => {
+    if (!from || !to) return alert("Select date range");
+    if (!window.confirm("⚠️ Delete ALL attendance?")) return;
+
+    await fetch(`${API}/api/attendance/all`, {
+      method: "DELETE",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ from, to }),
+    });
+
+    alert("Deleted all");
+  };
+
   return (
-    <div className="app-container">
+    <>
       <style>{`
-        .app-container {
-          padding: 10px;
-        }
+        .app-container { padding: 10px; }
 
         .header {
           display: flex;
@@ -95,6 +125,7 @@ export default function ViewAttendance() {
           border: 1px solid #cbd5e1;
           outline: none;
           width: 100%;
+          min-width: 0;
         }
 
         .grid {
@@ -154,89 +185,128 @@ export default function ViewAttendance() {
           color: white;
         }
 
+        .delete-btn {
+          padding: 10px 15px;
+          border: none;
+          border-radius: 10px;
+          background: linear-gradient(135deg, #ef4444, #dc2626);
+          color: white;
+          cursor: pointer;
+          font-weight: 500;
+        }
+
+        .delete-btn:hover {
+          opacity: 0.85;
+        }
+
+        .empty {
+          text-align: center;
+          padding: 40px;
+          color: #64748b;
+        }
       `}</style>
 
-      <div className="header">
-        <h2>Attendance</h2>
+      <div className="app-container">
+        <div className="header">
+          <h2>Attendance</h2>
 
-        <div className="toggle">
-          <button
-            className={mode === "user" ? "active" : ""}
-            onClick={() => setMode("user")}
-          >
-            User
-          </button>
-          <button
-            className={mode === "all" ? "active" : ""}
-            onClick={() => setMode("all")}
-          >
-            All
-          </button>
-        </div>
-      </div>
-
-      <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginBottom: "20px" }}>
-        {mode === "user" && (
-          <>
-            <select
-              className="search-box"
-              value={searchKey}
-              onChange={(e) => setSearchKey(e.target.value)}
+          <div className="toggle">
+            <button
+              className={mode === "user" ? "active" : ""}
+              onClick={() => setMode("user")}
             >
-              <option value="email">Email</option>
-              <option value="phone">Phone</option>
-            </select>
+              User
+            </button>
+            <button
+              className={mode === "all" ? "active" : ""}
+              onClick={() => setMode("all")}
+            >
+              All
+            </button>
+          </div>
+        </div>
 
-            <input
-              className="search-box"
-              placeholder="Search..."
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-            />
-          </>
+        {/* FILTERS */}
+        <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginBottom: "20px" }}>
+          {mode === "user" && (
+            <>
+              <select
+                className="search-box"
+                value={searchKey}
+                onChange={(e) => setSearchKey(e.target.value)}
+              >
+                <option value="email">Email</option>
+                <option value="phone">Phone</option>
+              </select>
+
+              <input
+                className="search-box"
+                placeholder="Search..."
+                value={value}
+                onChange={(e) => setValue(e.target.value)}
+              />
+            </>
+          )}
+
+          <input type="date" className="search-box" value={from} onChange={(e) => setFrom(e.target.value)} />
+          <input type="date" className="search-box" value={to} onChange={(e) => setTo(e.target.value)} />
+        </div>
+
+        {/* ACTIONS */}
+        <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginBottom: "20px" }}>
+          <button className="btn" onClick={handleSearch}>
+            🔍 Search
+          </button>
+
+          {mode === "user" ? (
+            <button className="delete-btn" onClick={deleteUserAttendance}>
+              🗑 Delete User
+            </button>
+          ) : (
+            <button className="delete-btn" onClick={deleteAllAttendance}>
+              ⚠️ Delete All
+            </button>
+          )}
+        </div>
+
+        {/* RESULT */}
+        {loading ? (
+          <div className="empty">Loading...</div>
+        ) : data.length === 0 ? (
+          <div className="empty">No data found</div>
+        ) : (
+          <div className="grid">
+            {mode === "user" &&
+              data.map((d, i) => (
+                <div key={i} className="card">
+                  <div><b>Date:</b> {d.date}</div>
+                  <div className={d.status === "Present" ? "badge-green" : "badge-red"}>
+                    {d.status}
+                  </div>
+                </div>
+              ))}
+
+            {mode === "all" &&
+              data.map((u, i) => (
+                <div key={i} className="card">
+                  <div><b>{u.name}</b></div>
+                  <div>P: {u.present}</div>
+                  <div>A: {u.absent}</div>
+                  <div>N: {u.notRecorded}</div>
+                </div>
+              ))}
+          </div>
         )}
 
-        <input type="date" className="search-box" value={from} onChange={(e) => setFrom(e.target.value)} />
-        <input type="date" className="search-box" value={to} onChange={(e) => setTo(e.target.value)} />
-
-        <button className="btn" onClick={handleSearch}>
-          Search
-        </button>
+        {/* SUMMARY */}
+        {summary && (
+          <div className="summary">
+            <div className="green">Present: {summary.present}</div>
+            <div className="red">Absent: {summary.absent}</div>
+            <div className="yellow">Not Recorded: {summary.notRecorded}</div>
+          </div>
+        )}
       </div>
-
-      {loading ? (
-        <p>Loading...</p>
-      ) : (
-        <div className="grid">
-          {mode === "user" &&
-            data.map((d, i) => (
-              <div key={i} className="card">
-                <div><b>Date:</b> {d.date}</div>
-                <div className={d.status === "Present" ? "badge-green" : "badge-red"}>
-                  {d.status}
-                </div>
-              </div>
-            ))}
-
-          {mode === "all" &&
-            data.map((u, i) => (
-              <div key={i} className="card">
-                <div><b>{u.name}</b></div>
-                <div>P: {u.present}</div>
-                <div>A: {u.absent}</div>
-                <div>N: {u.notRecorded}</div>
-              </div>
-            ))}
-        </div>
-      )}
-
-      {summary && (
-        <div className="summary">
-          <div className="green">Present: {summary.present}</div>
-          <div className="red">Absent: {summary.absent}</div>
-          <div className="yellow">Not Recorded: {summary.notRecorded}</div>
-        </div>
-      )}
-    </div>
+    </>
   );
 }
