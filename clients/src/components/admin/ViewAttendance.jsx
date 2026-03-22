@@ -278,27 +278,63 @@ export default function ViewAttendance() {
         ) : data.length === 0 ? (
           <div className="empty">No data found</div>
         ) : (
-          <div className="grid">
-            {mode === "user" &&
-              data.map((d, i) => (
-                <div key={i} className="card">
-                  <div><b>Date:</b> {d.date}</div>
-                  <div className={d.status === "Present" ? "badge-green" : "badge-red"}>
-                    {d.status}
-                  </div>
-                </div>
-              ))}
+          <div
+  style={{
+    maxHeight: "400px",
+    overflowY: "auto",
+    border: "1px solid #ccc",
+    borderRadius: "8px",
+    padding: "10px"
+  }}
+>
+  {mode === "user" &&
+    data.map((d, i) => {
+      const formattedDate = new Date(d.date).toLocaleDateString("en-GB", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric"
+      });
 
-            {mode === "all" &&
-              data.map((u, i) => (
-                <div key={i} className="card">
-                  <div><b>{u.name}</b></div>
-                  <div>P: {u.present}</div>
-                  <div>A: {u.absent}</div>
-                  <div>N: {u.notRecorded}</div>
-                </div>
-              ))}
-          </div>
+      return (
+        <div
+          key={i}
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            padding: "8px 0",
+            borderBottom: "1px solid #eee"
+          }}
+        >
+          <span>{formattedDate}</span>
+
+          <span
+            style={{
+              color: d.status === "present" ? "#16a34a" : "#dc2626",
+              fontWeight: "600"
+            }}
+          >
+            {d.status}
+          </span>
+        </div>
+      );
+    })}
+
+  {mode === "all" &&
+    data.map((u, i) => (
+      <div
+        key={i}
+        style={{
+          padding: "10px 0",
+          borderBottom: "1px solid #eee"
+        }}
+      >
+        <b>{u.name}</b>
+        <div>P: {u.present}</div>
+        <div>A: {u.absent}</div>
+        <div>N: {u.notRecorded}</div>
+      </div>
+    ))}
+</div>
         )}
 
         {/* SUMMARY */}
