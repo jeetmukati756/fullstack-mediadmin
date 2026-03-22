@@ -121,16 +121,36 @@ if (!from || !to) {
   }
 
   try{
-    const allowedKeys = ["email", "phone"];
+    const allowedKeys = ["email", "phone", "firstName", "lastName", "fullName"];
 
 if (!allowedKeys.includes(searchKey)) {
   return res.status(400).json({ message: "Invalid search key" });
 }
 
-const user = await pool.query(
-  `SELECT id FROM users WHERE ${searchKey}=$1`,
-  [value]
-);
+let user;
+
+if (searchKey === "fullName") {
+  user = await pool.query(
+    `SELECT id FROM users 
+     WHERE LOWER(firstname || ' ' || lastname) = LOWER($1)`,
+    [value]
+  );
+} else if (searchKey === "firstName") {
+  user = await pool.query(
+    `SELECT id FROM users WHERE LOWER(firstname) = LOWER($1)`,
+    [value]
+  );
+} else if (searchKey === "lastName") {
+  user = await pool.query(
+    `SELECT id FROM users WHERE LOWER(lastname) = LOWER($1)`,
+    [value]
+  );
+} else {
+  user = await pool.query(
+    `SELECT id FROM users WHERE ${searchKey}=$1`,
+    [value]
+  );
+}
 
     if(user.rows.length === 0){
       return res.json({records:[],summary:null})
@@ -258,7 +278,7 @@ if (!from || !to) {
   }
 
   try{
-    const allowedKeys = ["email", "phone"];
+    const allowedKeys = ["email", "phone", "firstName", "lastName", "fullName"];
 
 if (!allowedKeys.includes(searchKey)) {
   return res.status(400).json({ message: "Invalid search key" });

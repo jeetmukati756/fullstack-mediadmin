@@ -231,13 +231,16 @@ export default function ViewAttendance() {
           {mode === "user" && (
             <>
               <select
-                className="search-box"
-                value={searchKey}
-                onChange={(e) => setSearchKey(e.target.value)}
-              >
-                <option value="email">Email</option>
-                <option value="phone">Phone</option>
-              </select>
+  className="search-box"
+  value={searchKey}
+  onChange={(e) => setSearchKey(e.target.value)}
+>
+  <option value="email">Email</option>
+  <option value="phone">Phone</option>
+  <option value="firstName">First Name</option>
+  <option value="lastName">Last Name</option>
+  <option value="fullName">Full Name</option>
+</select>
 
               <input
                 className="search-box"
