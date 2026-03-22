@@ -51,21 +51,7 @@ export default function ViewAttendance() {
     mode === "user" ? fetchUserAttendance() : fetchAllStats();
   };
 
-  const deleteUserAttendance = async () => {
-    if (!value || !from || !to) return alert("Fill all fields");
-    if (!window.confirm("Delete user attendance?")) return;
-
-    await fetch(`${API}/api/attendance/user`, {
-      method: "DELETE",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ searchKey, value, from, to }),
-    });
-
-    alert("Deleted");
-  };
+ 
 
   const deleteAllAttendance = async () => {
     if (!from || !to) return alert("Select date range");
@@ -262,15 +248,11 @@ export default function ViewAttendance() {
             🔍 Search
           </button>
 
-          {mode === "user" ? (
-            <button className="delete-btn" onClick={deleteUserAttendance}>
-              🗑 Delete User
-            </button>
-          ) : (
-            <button className="delete-btn" onClick={deleteAllAttendance}>
-              ⚠️ Delete All
-            </button>
-          )}
+          {mode === "all" && (
+  <button className="delete-btn" onClick={deleteAllAttendance}>
+    ⚠️ Delete All
+  </button>
+)}
         </div>
 
         {/* RESULT */}
