@@ -273,42 +273,6 @@ const downloadExcel = () => {
         </div>
 
         {/* FILTERS */}
-        <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginBottom: "20px" }}>
-  <button className="btn" onClick={handleSearch}>
-    🔍 Search
-  </button>
-
-  <button className="btn" onClick={downloadExcel}>
-    ⬇️ Download Excel
-  </button>
-          {mode === "user" && (
-            <>
-              <select
-  className="search-box"
-  value={searchKey}
-  onChange={(e) => setSearchKey(e.target.value)}
->
-  <option value="email">Email</option>
-  <option value="phone">Phone</option>
-  <option value="firstName">First Name</option>
-  <option value="lastName">Last Name</option>
-  <option value="fullName">Full Name</option>
-</select>
-
-              <input
-                className="search-box"
-                placeholder="Search..."
-                value={value}
-                onChange={(e) => setValue(e.target.value)}
-              />
-            </>
-          )}
-
-          <input type="date" className="search-box" value={from} onChange={(e) => setFrom(e.target.value)} />
-          <input type="date" className="search-box" value={to} onChange={(e) => setTo(e.target.value)} />
-        </div>
-
-        {/* ACTIONS */}
        <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginBottom: "20px" }}>
   {mode === "user" && (
     <>
@@ -335,6 +299,23 @@ const downloadExcel = () => {
 
   <input type="date" className="search-box" value={from} onChange={(e) => setFrom(e.target.value)} />
   <input type="date" className="search-box" value={to} onChange={(e) => setTo(e.target.value)} />
+</div>
+
+        {/* ACTIONS */}
+       <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginBottom: "20px" }}>
+  <button className="btn" onClick={handleSearch}>
+    🔍 Search
+  </button>
+
+  <button className="btn" onClick={downloadExcel}>
+    ⬇️ Download Excel
+  </button>
+
+  {mode === "all" && (
+    <button className="delete-btn" onClick={deleteAllAttendance}>
+      ⚠️ Delete All
+    </button>
+  )}
 </div>
 
         {/* RESULT */}
