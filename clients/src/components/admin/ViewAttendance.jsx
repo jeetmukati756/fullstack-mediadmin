@@ -159,18 +159,19 @@ export default function ViewAttendance() {
         }
 
         .summary {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 15px;
-          margin-top: 20px;
-        }
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+  margin-top: 20px;
+}
 
         .summary div {
-          padding: 15px;
-          border-radius: 12px;
-          text-align: center;
-          font-weight: 600;
-        }
+  padding: 10px;
+  border-radius: 10px;
+  text-align: center;
+  font-weight: 600;
+  word-wrap: break-word;
+}
 
         .green { background: #dcfce7; }
         .red { background: #fee2e2; }
@@ -338,7 +339,7 @@ export default function ViewAttendance() {
         )}
 
         {/* SUMMARY */}
-        {summary && (
+        {mode === "user" && summary && (
           <div className="summary">
             <div className="green">Present: {summary.present}</div>
             <div className="red">Absent: {summary.absent}</div>
