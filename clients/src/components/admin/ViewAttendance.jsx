@@ -1,5 +1,6 @@
 import { useState } from "react";
-
+import * as XLSX from "xlsx";
+import { saveAs } from "file-saver";
 export default function ViewAttendance() {
   const API = "https://fullstack-mediadmin.onrender.com";
   const token = localStorage.getItem("token");
@@ -43,7 +44,65 @@ export default function ViewAttendance() {
     }
     setLoading(false);
   };
+const downloadExcel = () => {
+  if (data.length === 0) {
+    return alert("No data to export");
+  }
 
+  let excelData = [];
+
+  if (mode === "user") {
+    excelData = data.map((d) => ({
+      Date: new Date(d.date).toLocaleDateString("en-GB"),
+      Status: d.status,
+    }));
+
+    // summary add
+    if (summary) {
+      excelData.push({});
+      excelData.push({
+        Date: "Summary",
+        Status: "",
+      });
+      excelData.push({
+        Date: "Present",
+        Status: summary.present,
+      });
+      excelData.push({
+        Date: "Absent",
+        Status: summary.absent,
+      });
+      excelData.push({
+        Date: "Not Recorded",
+        Status: summary.notRecorded,
+      });
+    }
+
+  } else {
+    excelData = data.map((u) => ({
+      Name: u.name,
+      Present: u.present,
+      Absent: u.absent,
+      "Not Recorded": u.notRecorded,
+    }));
+  }
+
+  const worksheet = XLSX.utils.json_to_sheet(excelData);
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, "Attendance");
+
+  const excelBuffer = XLSX.write(workbook, {
+    bookType: "xlsx",
+    type: "array",
+  });
+
+  const file = new Blob([excelBuffer], {
+    type: "application/octet-stream",
+  });
+
+  const fileName = `attendance_${from}_to_${to}.xlsx`;
+  saveAs(file, fileName);
+};
   const handleSearch = () => {
     if (!from || !to) return alert("Select date range");
     if (mode === "user" && !value) return alert("Enter search value");
@@ -215,6 +274,13 @@ export default function ViewAttendance() {
 
         {/* FILTERS */}
         <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginBottom: "20px" }}>
+  <button className="btn" onClick={handleSearch}>
+    🔍 Search
+  </button>
+
+  <button className="btn" onClick={downloadExcel}>
+    ⬇️ Download Excel
+  </button>
           {mode === "user" && (
             <>
               <select
