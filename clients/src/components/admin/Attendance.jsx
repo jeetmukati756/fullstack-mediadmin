@@ -32,16 +32,19 @@ const [filteredUsers, setFilteredUsers] = useState([]);
 
       let updated = {};
 
-      // default absent
-      staffUsers.forEach(u => {
-        updated[u.id] = "absent";
-      });
+      // default NOT MARKED
+staffUsers.forEach(u => {
+  updated[u.id] = "not_marked";
+});
 
-      // 👇 CHECK if attendance already exists
-if (Array.isArray(data) && data.length > 0) {
+   if (Array.isArray(data) && data.length > 0) {
   setIsRecorded(true);
 } else {
   setIsRecorded(false);
+
+  // 👇 agar data empty hai to sab NOT MARKED hi rehne do
+  setAttendance(updated);
+  return;
 }
 
 // override with saved data
@@ -63,7 +66,7 @@ data.forEach(r => {
 
     const records = staffUsers.map(u => ({
       user_id: u.id,
-      status: attendance[u.id]
+      status: attendance[u.id] || "not_marked"
     }));
 
     const res = await fetch(`${API}/api/attendance`, {
@@ -202,15 +205,37 @@ useEffect(() => {
 
             <div>
               <label>
-                <input
-                  type="radio"
-                  checked={attendance[u.id] === "present"}
-                  onChange={() =>
-                    setAttendance(prev => ({ ...prev, [u.id]: "present" }))
-                  }
-                />
-                Present
-              </label>
+  <input
+    type="radio"
+    checked={attendance[u.id] === "present"}
+    onChange={() =>
+      setAttendance(prev => ({ ...prev, [u.id]: "present" }))
+    }
+  />
+  Present
+</label>
+
+<label style={{ marginLeft: "10px" }}>
+  <input
+    type="radio"
+    checked={attendance[u.id] === "absent"}
+    onChange={() =>
+      setAttendance(prev => ({ ...prev, [u.id]: "absent" }))
+    }
+  />
+  Absent
+</label>
+
+<label style={{ marginLeft: "10px" }}>
+  <input
+    type="radio"
+    checked={attendance[u.id] === "not_marked"}
+    onChange={() =>
+      setAttendance(prev => ({ ...prev, [u.id]: "not_marked" }))
+    }
+  />
+  Not Marked
+</label>
 
               <label style={{ marginLeft: "10px" }}>
                 <input
