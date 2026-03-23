@@ -236,17 +236,6 @@ useEffect(() => {
   />
   Not Marked
 </label>
-
-              <label style={{ marginLeft: "10px" }}>
-                <input
-                  type="radio"
-                  checked={attendance[u.id] === "absent"}
-                  onChange={() =>
-                    setAttendance(prev => ({ ...prev, [u.id]: "absent" }))
-                  }
-                />
-                Absent
-              </label>
             </div>
           </div>
         ))}
