@@ -95,33 +95,6 @@ body {
   max-width: 100%;
 }
 
-        .grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-  gap: 20px;
-}
-
-        .card {
-  background: rgba(255, 255, 255, 0.7);
-  backdrop-filter: blur(12px);
-  border-radius: 16px;
-  padding: 14px; /* reduced */
-  box-shadow: 0 10px 25px rgba(0,0,0,0.08);
-  border: 1px solid rgba(255,255,255,0.4);
-  transition: 0.3s ease;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  width: 100%;
-  max-width: 100%;
-  overflow: hidden; /* 🔥 KEY */
-}
-
-        .card:hover {
-          transform: translateY(-5px);
-          box-shadow: 0 15px 35px rgba(0,0,0,0.15);
-        }
-
         .name {
           font-size: 18px;
           font-weight: 600;
@@ -167,10 +140,6 @@ body {
           color: #64748b;
         }
 @media (max-width: 320px) {
-  .card {
-    padding: 10px;
-  }
-
   .name {
     font-size: 16px;
   }
@@ -227,30 +196,68 @@ body {
         ) : filtered.length === 0 ? (
           <div className="empty">No users found</div>
         ) : (
-          <div className="grid">
-            {filtered.map((u) => (
-              <div key={u.id} className="card">
-                <div>
-                  <div className="name">
-                    {u.firstName} {u.lastName}
-                  </div>
+          <div
+  style={{
+    maxHeight: "400px",
+    overflowY: "auto",
+    border: "1px solid #ccc",
+    borderRadius: "8px",
+    padding: "10px"
+  }}
+>
+  {filtered.map((u) => (
+    <div
+      key={u.id}
+      style={{
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        padding: "10px 0",
+        borderBottom: "1px solid #eee",
+        flexWrap: "wrap",
+        gap: "10px"
+      }}
+    >
+      <div>
+        <b>{u.firstName} {u.lastName}</b>
+        <div style={{ fontSize: "13px", color: "#555" }}>{u.email}</div>
+        <div style={{ fontSize: "13px", color: "#555" }}>{u.phone}</div>
+      </div>
 
-                  <div className="info"><b>Email:</b> {u.email}</div>
-                  <div className="info"><b>Phone:</b> {u.phone}</div>
-                  <div className="info"><b>Address:</b> {u.address}</div>
+      <div style={{ textAlign: "right" }}>
+        <div
+          style={{
+            fontSize: "12px",
+            background: "#e0f2fe",
+            padding: "4px 10px",
+            borderRadius: "20px",
+            display: "inline-block",
+            marginBottom: "5px"
+          }}
+        >
+          {u.role}
+        </div>
 
-                  <div className="badge">{u.role}</div>
-                </div>
+        <br />
 
-                <button
-                  className="delete-btn"
-                  onClick={() => deleteUser(u.id)}
-                >
-                  Delete
-                </button>
-              </div>
-            ))}
-          </div>
+        <button
+          onClick={() => deleteUser(u.id)}
+          style={{
+            padding: "6px 10px",
+            border: "none",
+            borderRadius: "6px",
+            background: "#ef4444",
+            color: "white",
+            cursor: "pointer",
+            fontSize: "12px"
+          }}
+        >
+          Delete
+        </button>
+      </div>
+    </div>
+  ))}
+</div>
         )}
       </div>
     </>
