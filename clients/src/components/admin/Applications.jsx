@@ -55,15 +55,23 @@ function Applications() {
   }, []);
 
   useEffect(() => {
-    const q = search.toLowerCase();
-    setFiltered(
-      applications.filter((a) => {
-        const value = a[searchKey];
-        if (!value) return false;
-        return value.toString().toLowerCase().includes(q);
-      })
-    );
-  }, [search, applications]);
+  const q = search.toLowerCase();
+
+  setFiltered(
+    applications.filter((a) => {
+
+      // 👉 DOB special handling
+      if (searchKey === "dob") {
+        return formatDate(a.dob).toLowerCase().includes(q);
+      }
+
+      const value = a[searchKey];
+      if (!value) return false;
+
+      return value.toString().toLowerCase().includes(q);
+    })
+  );
+}, [search, searchKey, applications]);
 
   const formatDate = (date) => {
     return new Date(date).toLocaleDateString();
@@ -250,34 +258,44 @@ function Applications() {
         ) : filtered.length === 0 ? (
           <div className="empty">No applications found</div>
         ) : (
-          <div className="grid">
-            {filtered.map((app) => (
-              <div key={app.id} className="card">
-                <div>
-                  <div className="name">
-                    {app.firstName} {app.lastName}
-                  </div>
+  <div
+    style={{
+      maxHeight: "400px",
+      overflowY: "auto",
+      border: "1px solid #ccc",
+      borderRadius: "8px",
+      padding: "10px"
+    }}
+  >
+    <div className="grid">
+      {filtered.map((app) => (
+        <div key={app.id} className="card">
+  <div>
+    <div className="name">
+      {app.firstName} {app.lastName}
+    </div>
 
-                  <div className="info"><b>Email:</b> {app.email}</div>
-                  <div className="info"><b>Phone:</b> {app.phone}</div>
-                  <div className="info"><b>DOB:</b> {formatDate(app.dob)}</div>
-                  <div className="info"><b>Address:</b> {app.address}</div>
-                  <div className="info"><b>Qualification:</b> {app.qualification}</div>
-                  <div className="info"><b>Experience:</b> {app.experience} yrs</div>
+    <div className="info"><b>Email:</b> {app.email}</div>
+    <div className="info"><b>Phone:</b> {app.phone}</div>
+    <div className="info"><b>DOB:</b> {formatDate(app.dob)}</div>
+    <div className="info"><b>Address:</b> {app.address}</div>
+    <div className="info"><b>Qualification:</b> {app.qualification}</div>
+    <div className="info"><b>Experience:</b> {app.experience} yrs</div>
 
-                  <div className="badge">{app.position}</div>
-                </div>
+    <div className="badge">{app.position}</div>
+  </div>
 
-                <button
-                  className="delete-btn"
-                  onClick={() => deleteApplication(app.id)}
-                >
-                  Delete
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
+  <button
+    className="delete-btn"
+    onClick={() => deleteApplication(app.id)}
+  >
+    Delete
+  </button>
+</div>
+      ))}
+    </div>
+  </div>
+)}
       </div>
     </>
   );
