@@ -269,8 +269,26 @@ const [searchKey, setSearchKey] = useState("name");
     <div className="grid">
       {filtered.map((a) => (
         <div key={a.id} className="card">
-          ...
-        </div>
+  <div>
+    <div className="name">{a.name}</div>
+
+    <div className="info"><b>Email:</b> {a.email}</div>
+    <div className="info"><b>Phone:</b> {a.phone}</div>
+    <div className="info"><b>Age:</b> {a.age}</div>
+    <div className="info"><b>Gender:</b> {a.gender}</div>
+    <div className="info"><b>Symptoms:</b> {a.symptoms}</div>
+    <div className="info"><b>Date:</b> {formatDate(a.appointmentDate)}</div>
+
+    <div className="badge">{a.doctorPriority}</div>
+  </div>
+
+  <button
+    className="delete-btn"
+    onClick={() => deleteAppointment(a.id)}
+  >
+    Delete
+  </button>
+</div>
       ))}
     </div>
   </div>
