@@ -8,12 +8,47 @@ function Appointments() {
 const [searchKey, setSearchKey] = useState("name");
   const token = localStorage.getItem("token");
   const API = "https://fullstack-mediadmin.onrender.com";
-// ======= DATE_FILTER_STATES_START =======
 const [fromDate, setFromDate] = useState("");
 const [toDate, setToDate] = useState("");
 const [dateType, setDateType] = useState("appointmentDate");
-// ======= DATE_FILTER_STATES_END =======
-  // ======= FETCH_WITH_FILTER_START =======
+
+const deleteAllAppointments = async () => {
+  if (!fromDate || !toDate) {
+    return alert("Select from and to date first");
+  }
+
+  const confirmDelete = window.confirm(
+    "Are you sure you want to delete ALL appointments in this date range?"
+  );
+
+  if (!confirmDelete) return;
+
+  try {
+    const res = await fetch(`${API}/api/appointments`, {
+      method: "DELETE",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        from: fromDate,
+        to: toDate,
+        type: dateType,
+      }),
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) return alert(data.message);
+
+    alert(`${data.count} appointments deleted`);
+
+    fetchAppointments(); // refresh
+
+  } catch {
+    alert("Delete failed");
+  }
+};
 const fetchAppointments = async () => {
   setLoading(true);
 
@@ -281,6 +316,13 @@ const fetchAppointments = async () => {
   style={{ background: "gray" }}
 >
   Reset
+</button>
+<button
+  onClick={deleteAllAppointments}
+  className="delete-btn"
+  style={{ background: "#b91c1c" }}
+>
+  Delete All
 </button>
 </div>
   <select

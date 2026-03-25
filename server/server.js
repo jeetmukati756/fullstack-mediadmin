@@ -878,7 +878,40 @@ app.get("/api/appointments", authenticateToken, async (req, res) => {
     res.status(500).json({ message: "Server error" });
   }
 });
+app.delete("/api/appointments", authenticateToken, async (req, res) => {
+  try {
+    if (req.user.role !== "admin") {
+      return res.status(403).json({ message: "Admin only" });
+    }
 
+    const { from, to, type } = req.body;
+
+    if (!from || !to || !type) {
+      return res.status(400).json({ message: "from, to, type required" });
+    }
+
+    let query = "";
+
+    if (type === "appointmentDate") {
+      query = `DELETE FROM appointments WHERE appointmentdate BETWEEN $1 AND $2`;
+    } else if (type === "createdAt") {
+      query = `DELETE FROM appointments WHERE created_at BETWEEN $1 AND $2`;
+    } else {
+      return res.status(400).json({ message: "Invalid type" });
+    }
+
+    const result = await pool.query(query, [from, to]);
+
+    res.json({
+      message: "Appointments deleted successfully",
+      count: result.rowCount
+    });
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Server error" });
+  }
+});
 app.delete("/api/appointments/:id", authenticateToken, async (req, res) => {
   try {
 
