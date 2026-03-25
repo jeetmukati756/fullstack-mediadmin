@@ -57,10 +57,18 @@ app.use(limiter);
 
 app.use(
   cors({
-    origin: [
-      "https://fullstack-mediadmin.vercel.app",
-      "http://localhost:5173",
-    ],
+    origin: function (origin, callback) {
+      const allowedOrigins = [
+        "https://fullstack-mediadmin.vercel.app",
+        "http://localhost:5173"
+      ];
+
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error("Not allowed by CORS"));
+      }
+    },
     methods: ["GET", "POST", "PUT", "DELETE"],
     allowedHeaders: ["Content-Type", "Authorization"],
     credentials: true,
@@ -68,6 +76,8 @@ app.use(
 );
 
 app.use(express.json());
+const xss = require("xss-clean");
+app.use(xss());
 
 /* ---------------- DATABASE ---------------- */
 
@@ -97,14 +107,17 @@ if (!authHeader.startsWith("Bearer ")) {
 }
   const token = authHeader.split(" ")[1];
 
-  jwt.verify(token, SECRET_KEY, (err, user) => {
-    if (err) {
-      return res.status(403).json({ message: "Invalid Token" });
+ jwt.verify(token, SECRET_KEY, (err, user) => {
+  if (err) {
+    if (err.name === "TokenExpiredError") {
+      return res.status(401).json({ message: "Token expired" });
     }
+    return res.status(403).json({ message: "Invalid Token" });
+  }
 
-    req.user = user;
-    next();
-  });
+  req.user = user;
+  next();
+});
 };
 
 /* ---------------- HEALTH ROUTES ---------------- */
@@ -157,7 +170,9 @@ if (searchKey === "fullName") {
 };
 
 const column = columnMap[searchKey];
-
+if (!Object.keys(columnMap).includes(searchKey)) {
+  return res.status(400).json({ message: "Invalid search key" });
+}
 if (!column) {
   return res.status(400).json({ message: "Invalid search key" });
 }
@@ -280,7 +295,7 @@ ORDER BY id DESC
     res.json(result.rows);
 
   } catch (err) {
-    console.error(err);
+    console.error("Error:", err.message);
     res.status(500).json({ message: "Server error" });
   }
 });
@@ -398,7 +413,7 @@ app.delete("/api/users/:id", authenticateToken, async (req, res) => {
     res.json({ message: "User deleted" });
 
   } catch (err) {
-    console.error(err);
+console.error("Error:", err.message);
     res.status(500).json({ message: "Server error" });
   }
 });
@@ -431,8 +446,9 @@ const upload = multer({
     cb(null, true);
   },
   limits: {
-    fileSize: 2 * 1024 * 1024,
-  },
+  fileSize: 2 * 1024 * 1024,
+  files: 1
+},
 });
 
 /* ---------------- POSTER UPLOAD ---------------- */
@@ -475,8 +491,8 @@ const otpLimiter = rateLimit({
   max: 3,
   message: "Too many OTP requests. Try again later",
   keyGenerator: (req) => {
-    return req.body.email || req.ip;
-  },
+  return req.body.email + "_" + req.ip;
+},
 });
 app.post("/api/send-reset-otp", otpLimiter, async (req,res)=>{
 
@@ -536,6 +552,7 @@ await pool.query("COMMIT");
 res.json({message:"OTP sent to email"})
 
 }catch(err){
+await pool.query("ROLLBACK");
 console.error(err)
 res.status(500).json({message:"Server error"})
 }
@@ -615,9 +632,14 @@ res.status(500).json({message:"Server error"})
 }
 })
 /* ---------------- LOGIN ---------------- */
-
+const loginLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 5,
+  message: "Too many login attempts, try again later",
+});
 app.post(
   "/api/login",
+  loginLimiter,
   [
     body("email").isEmail(),
 body("password").notEmpty(),
@@ -671,7 +693,7 @@ name:user.firstname
 
     } catch (err) {
 
-      console.error(err);
+console.error("Error:", err.message);
       res.status(500).json({ message: "Server Error" });
 
     }
@@ -698,6 +720,13 @@ app.post("/api/register", authenticateToken, async (req, res) => {
   address
 } = req.body;
 
+if (!email || !email.includes("@")) {
+  return res.status(400).json({ message: "Valid email required" });
+}
+
+if (!firstName || !lastName) {
+  return res.status(400).json({ message: "Name required" });
+}
 if(!password || password.length < 6){
   return res.status(400).json({message:"Password must be at least 6 characters"})
 }
@@ -779,7 +808,7 @@ app.post("/api/applications", async (req, res) => {
 
   } catch (err) {
 
-    console.error(err);
+    console.error("Error:", err.message);
     res.status(500).json({ message: "Server Error" });
 
   }
@@ -813,7 +842,7 @@ ORDER BY id DESC
     res.json(result.rows);
 
   } catch (err) {
-    console.error(err);
+    console.error("Error:", err.message);
     res.status(500).json({ message: "Server error" });
   }
 });
@@ -835,7 +864,7 @@ app.delete("/api/applications/:id", authenticateToken, async (req, res) => {
     res.json({ message: "Application deleted" });
 
   } catch (err) {
-    console.error(err);
+    console.error("Error:", err.message);
     res.status(500).json({ message: "Server error" });
   }
 });
@@ -889,7 +918,7 @@ if (!errors.isEmpty()) {
 
   } catch (err) {
 
-    console.error(err);
+    console.error("Error:", err.message);
     res.status(500).json({ message: "Server Error" });
 
   }
@@ -939,7 +968,7 @@ app.get("/api/appointments", authenticateToken, async (req, res) => {
     res.json(result.rows);
 
   } catch (err) {
-    console.error(err);
+    console.error("Error:", err.message);
     res.status(500).json({ message: "Server error" });
   }
 });
@@ -973,7 +1002,7 @@ app.delete("/api/appointments", authenticateToken, async (req, res) => {
     });
 
   } catch (err) {
-    console.error(err);
+    console.error("Error:", err.message);
     res.status(500).json({ message: "Server error" });
   }
 });
@@ -994,7 +1023,7 @@ app.delete("/api/appointments/:id", authenticateToken, async (req, res) => {
     res.json({ message: "Appointment deleted" });
 
   } catch (err) {
-    console.error(err);
+    console.error("Error:", err.message);
     res.status(500).json({ message: "Server error" });
   }
 });
@@ -1127,7 +1156,7 @@ app.get("/api/my-attendance", authenticateToken, async (req,res)=>{
     res.json(result.rows);
 
   } catch(err){
-    console.error(err);
+    console.error("Error:", err.message);
     res.status(500).json({message:"Server error"});
   }
 });
