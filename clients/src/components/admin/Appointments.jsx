@@ -358,6 +358,13 @@ const fetchAppointments = async () => {
 >
   Delete All
 </button>
+<button
+  onClick={downloadExcel}
+  className="delete-btn"
+  style={{ background: "#16a34a" }}
+>
+  Download Excel
+</button>
 </div>
   <select
     value={searchKey}
@@ -422,15 +429,6 @@ const fetchAppointments = async () => {
   >
     Delete
   </button>
-  {/* ======= EXCEL_BUTTON_UI_START ======= */}
-<button
-  onClick={downloadExcel}
-  className="delete-btn"
-  style={{ background: "#16a34a" }}
->
-  Download Excel
-</button>
-{/* ======= EXCEL_BUTTON_UI_END ======= */}
 </div>
       ))}
     </div>
