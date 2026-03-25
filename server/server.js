@@ -76,9 +76,16 @@ app.use(
 );
 
 app.use(express.json());
-const xss = require("xss-clean");
-app.use(xss());
-
+app.use((req, res, next) => {
+  if (req.body) {
+    for (let key in req.body) {
+      if (typeof req.body[key] === "string") {
+        req.body[key] = req.body[key].replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+    }
+  }
+  next();
+});
 /* ---------------- DATABASE ---------------- */
 
 const pool = new Pool({
@@ -486,13 +493,15 @@ return res.json({
 });
   }
 );
+const { ipKeyGenerator } = require("express-rate-limit");
+
 const otpLimiter = rateLimit({
   windowMs: 5 * 60 * 1000,
   max: 3,
   message: "Too many OTP requests. Try again later",
   keyGenerator: (req) => {
-  return req.body.email + "_" + req.ip;
-},
+    return req.body.email + "_" + ipKeyGenerator(req);
+  },
 });
 app.post("/api/send-reset-otp", otpLimiter, async (req,res)=>{
 
