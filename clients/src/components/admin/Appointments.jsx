@@ -238,7 +238,7 @@ const fetchAppointments = async () => {
     flexWrap: "wrap",
     width: "100%",
   }}
->// ======= DATE_FILTER_UI_START =======
+>
 <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
   
   <select
@@ -273,7 +273,6 @@ const fetchAppointments = async () => {
   </button>
 
 </div>
-// ======= DATE_FILTER_UI_END =======
   <select
     value={searchKey}
     onChange={(e) => {
