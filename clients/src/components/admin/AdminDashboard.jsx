@@ -185,8 +185,8 @@ function AdminDashboard() {
               key={item.path}
               onClick={() => navigate(item.path)}
               className={`menu-item ${
-                location.pathname.startsWith(item.path) ? "active" : ""
-              }`}
+  location.pathname === item.path ? "active" : ""
+}`}
             >
               {item.name}
             </div>

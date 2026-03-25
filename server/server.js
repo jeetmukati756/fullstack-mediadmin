@@ -24,6 +24,9 @@ const apiInstance = new SibApiV3Sdk.TransactionalEmailsApi();
 
 const PORT = process.env.PORT || 5000;
 const SECRET_KEY = process.env.SECRET_KEY;
+if (!SECRET_KEY) {
+  throw new Error("SECRET_KEY missing in env");
+}
 const { v2: cloudinary } = require("cloudinary");
 const { CloudinaryStorage } = require("multer-storage-cloudinary");
 
@@ -89,7 +92,9 @@ const authenticateToken = (req, res, next) => {
   if (!authHeader) {
     return res.status(401).json({ message: "Access Denied" });
   }
-
+if (!authHeader.startsWith("Bearer ")) {
+  return res.status(401).json({ message: "Invalid token format" });
+}
   const token = authHeader.split(" ")[1];
 
   jwt.verify(token, SECRET_KEY, (err, user) => {
@@ -146,10 +151,21 @@ if (searchKey === "fullName") {
     [value]
   );
 } else {
-  user = await pool.query(
-    `SELECT id FROM users WHERE ${searchKey}=$1`,
-    [value]
-  );
+  const columnMap = {
+  email: "email",
+  phone: "phone"
+};
+
+const column = columnMap[searchKey];
+
+if (!column) {
+  return res.status(400).json({ message: "Invalid search key" });
+}
+
+user = await pool.query(
+  `SELECT id FROM users WHERE ${column}=$1`,
+  [value]
+);
 }
 
     if(user.rows.length === 0){
@@ -174,9 +190,11 @@ if (searchKey === "fullName") {
       if(r.status==="absent") absent++;
     });
 
-    const totalDays =
-      (new Date(to) - new Date(from)) / (1000*60*60*24) + 1;
+    const start = new Date(from + "T00:00:00");
+const end = new Date(to + "T00:00:00");
 
+const totalDays =
+  Math.floor((end - start) / (1000 * 60 * 60 * 24)) + 1;
     const notRecorded = totalDays - records.length;
 
     res.json({
@@ -203,37 +221,35 @@ if (!from || !to) {
       `SELECT id, firstname || ' ' || lastname AS name FROM users WHERE role='staff'`
     );
 
-    const result = [];
+    const result = await pool.query(`
+  SELECT 
+    u.id,
+    u.firstname || ' ' || u.lastname AS name,
+    COUNT(CASE WHEN a.status='present' THEN 1 END)::int AS present,
+COUNT(CASE WHEN a.status='absent' THEN 1 END)::int AS absent
+  FROM users u
+  LEFT JOIN attendance a
+  ON u.id = a.user_id AND a.date BETWEEN $1 AND $2
+  WHERE u.role='staff'
+  GROUP BY u.id
+`, [from, to]);
 
-    for(const u of users.rows){
-      const data = await pool.query(
-        `SELECT status, COUNT(*) FROM attendance
-         WHERE user_id=$1 AND date BETWEEN $2 AND $3
-         GROUP BY status`,
-        [u.id, from, to]
-      );
+const data = result.rows.map(r => {
+  const start = new Date(from + "T00:00:00");
+  const end = new Date(to + "T00:00:00");
 
-      let present=0, absent=0;
+  const totalDays =
+    Math.floor((end - start) / (1000 * 60 * 60 * 24)) + 1;
 
-      data.rows.forEach(r=>{
-        if(r.status==="present") present = parseInt(r.count);
-        if(r.status==="absent") absent = parseInt(r.count);
-      });
+  return {
+    name: r.name,
+    present: parseInt(r.present),
+    absent: parseInt(r.absent),
+    notRecorded: totalDays - (parseInt(r.present) + parseInt(r.absent))
+  };
+});
 
-      const totalDays =
-        (new Date(to) - new Date(from)) / (1000*60*60*24) + 1;
-
-      const notRecorded = totalDays - (present + absent);
-
-      result.push({
-        name:u.name,
-        present,
-        absent,
-        notRecorded
-      });
-    }
-
-    res.json(result);
+res.json(data);
 
   }catch(err){
     console.error(err)
@@ -284,10 +300,41 @@ if (!allowedKeys.includes(searchKey)) {
   return res.status(400).json({ message: "Invalid search key" });
 }
 
-const user = await pool.query(
-  `SELECT id FROM users WHERE ${searchKey}=$1`,
-  [value]
-);
+let user;
+
+if (searchKey === "fullName") {
+  user = await pool.query(
+    `SELECT id FROM users 
+     WHERE LOWER(firstname || ' ' || lastname) = LOWER($1)`,
+    [value]
+  );
+} else if (searchKey === "firstName") {
+  user = await pool.query(
+    `SELECT id FROM users WHERE LOWER(firstname)=LOWER($1)`,
+    [value]
+  );
+} else if (searchKey === "lastName") {
+  user = await pool.query(
+    `SELECT id FROM users WHERE LOWER(lastname)=LOWER($1)`,
+    [value]
+  );
+} else {
+  const columnMap = {
+    email: "email",
+    phone: "phone"
+  };
+
+  const column = columnMap[searchKey];
+
+  if (!column) {
+    return res.status(400).json({ message: "Invalid search key" });
+  }
+
+  user = await pool.query(
+    `SELECT id FROM users WHERE ${column}=$1`,
+    [value]
+  );
+}
 
     if(user.rows.length === 0){
       return res.json({message:"User not found"})
@@ -399,24 +446,37 @@ app.post(
     }
     next()
   },
-  upload.single("poster"),
+  (req, res, next) => {
+  upload.single("poster")(req, res, function (err) {
+    if (err) {
+      return res.status(400).json({ message: err.message });
+    }
+    next();
+  });
+},
   async (req, res) => {
 
     if (!req.file) {
       return res.status(400).json({ message: "No file uploaded" });
     }
 
-    res.json({
-      message: "Poster updated successfully",
-      url: req.file.path
-    });
+    if (!req.file || !req.file.path) {
+  return res.status(400).json({ message: "Upload failed" });
+}
 
+return res.json({
+  message: "Poster updated successfully",
+  url: req.file.path
+});
   }
 );
 const otpLimiter = rateLimit({
   windowMs: 5 * 60 * 1000,
   max: 3,
   message: "Too many OTP requests. Try again later",
+  keyGenerator: (req) => {
+    return req.body.email || req.ip;
+  },
 });
 app.post("/api/send-reset-otp", otpLimiter, async (req,res)=>{
 
@@ -440,14 +500,19 @@ return res.status(404).json({message:"Email not registered"})
 
 
 
-const existingOTP = await pool.query(
-"SELECT * FROM password_resets WHERE email=$1 AND expires_at > NOW()",
-[email]
-)
+await pool.query("BEGIN");
 
-if(existingOTP.rows.length > 0){
-return res.status(400).json({message:"OTP already sent. Wait 5 minutes"})
+const existingOTP = await pool.query(
+  "SELECT * FROM password_resets WHERE email=$1 AND expires_at > NOW() FOR UPDATE",
+  [email]
+);
+
+if (existingOTP.rows.length > 0) {
+  await pool.query("ROLLBACK");
+  return res.status(400).json({ message: "OTP already sent. Wait 5 minutes" });
 }
+
+
 const otp = Math.floor(100000 + Math.random()*900000).toString()
 
 const expires = new Date(Date.now() + 5*60*1000)
@@ -467,7 +532,7 @@ emailSender.sender = {name:"MediAdmin",email:"jeetmukati756@gmail.com"}
 emailSender.to = [{email}]
 
 await apiInstance.sendTransacEmail(emailSender)
-
+await pool.query("COMMIT");
 res.json({message:"OTP sent to email"})
 
 }catch(err){
@@ -1017,24 +1082,13 @@ app.post("/api/attendance", authenticateToken, async (req,res)=>{
 
     await Promise.all(
   records.map(async (r) => {
-
-    const existing = await pool.query(
-      "SELECT * FROM attendance WHERE user_id=$1 AND date=$2",
-      [r.user_id, date]
+    await pool.query(
+      `INSERT INTO attendance(user_id,date,status)
+       VALUES($1,$2,$3)
+       ON CONFLICT (user_id, date)
+       DO UPDATE SET status = EXCLUDED.status`,
+      [r.user_id, date, r.status]
     );
-
-    if (existing.rows.length > 0) {
-      await pool.query(
-        "UPDATE attendance SET status=$1 WHERE user_id=$2 AND date=$3",
-        [r.status, r.user_id, date]
-      );
-    } else {
-      await pool.query(
-        "INSERT INTO attendance(user_id,date,status) VALUES($1,$2,$3)",
-        [r.user_id, date, r.status]
-      );
-    }
-
   })
 );
 
