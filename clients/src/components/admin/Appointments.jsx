@@ -271,7 +271,17 @@ const fetchAppointments = async () => {
   >
     Apply Filter
   </button>
-
+<button
+  onClick={() => {
+    setFromDate("");
+    setToDate("");
+    fetchAppointments();
+  }}
+  className="delete-btn"
+  style={{ background: "gray" }}
+>
+  Reset
+</button>
 </div>
   <select
     value={searchKey}
