@@ -49,10 +49,20 @@ const [searchKey, setSearchKey] = useState("name");
 
   useEffect(() => {
   const q = search.toLowerCase();
+
   setFiltered(
     appointments.filter((a) => {
+
+      // 👉 date special handling
+      if (searchKey === "appointmentDate") {
+        return formatDate(a.appointmentDate)
+          .toLowerCase()
+          .includes(q);
+      }
+
       const value = a[searchKey];
       if (!value) return false;
+
       return value.toString().toLowerCase().includes(q);
     })
   );
@@ -246,33 +256,25 @@ const [searchKey, setSearchKey] = useState("name");
           <div className="empty">Loading appointments...</div>
         ) : filtered.length === 0 ? (
           <div className="empty">No appointments found</div>
-        ) : (
-          <div className="grid">
-            {filtered.map((a) => (
-              <div key={a.id} className="card">
-                <div>
-                  <div className="name">{a.name}</div>
-
-                  <div className="info"><b>Email:</b> {a.email}</div>
-                  <div className="info"><b>Phone:</b> {a.phone}</div>
-                  <div className="info"><b>Age:</b> {a.age}</div>
-                  <div className="info"><b>Gender:</b> {a.gender}</div>
-                  <div className="info"><b>Symptoms:</b> {a.symptoms}</div>
-                  <div className="info"><b>Date:</b> {formatDate(a.appointmentDate)}</div>
-
-                  <div className="badge">{a.doctorPriority}</div>
-                </div>
-
-                <button
-                  className="delete-btn"
-                  onClick={() => deleteAppointment(a.id)}
-                >
-                  Delete
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
+       ) : (
+  <div
+    style={{
+      maxHeight: "400px",
+      overflowY: "auto",
+      border: "1px solid #ccc",
+      borderRadius: "8px",
+      padding: "10px"
+    }}
+  >
+    <div className="grid">
+      {filtered.map((a) => (
+        <div key={a.id} className="card">
+          ...
+        </div>
+      ))}
+    </div>
+  </div>
+)}
       </div>
     </>
   );
