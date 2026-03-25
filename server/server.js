@@ -833,25 +833,43 @@ if (!errors.isEmpty()) {
 
 app.get("/api/appointments", authenticateToken, async (req, res) => {
   try {
-
     if (req.user.role !== "admin") {
       return res.status(403).json({ message: "Admin only" });
     }
 
-    const result = await pool.query(
-      `SELECT 
-  id,
-  name,
-  email,
-  phone,
-  age,
-  gender,
-  symptoms,
-  appointmentdate AS "appointmentDate",
-  doctorpriority AS "doctorPriority"
-FROM appointments
-ORDER BY id DESC`
-    );
+    const { from, to, type } = req.query;
+
+    let query = `
+      SELECT 
+        id,
+        name,
+        email,
+        phone,
+        age,
+        gender,
+        symptoms,
+        appointmentdate AS "appointmentDate",
+        doctorpriority AS "doctorPriority",
+        created_at AS "createdAt"
+      FROM appointments
+    `;
+
+    let values = [];
+
+    // 👉 DATE FILTER LOGIC
+    if (from && to && type) {
+      if (type === "appointmentDate") {
+        query += ` WHERE appointmentdate BETWEEN $1 AND $2`;
+      } else if (type === "createdAt") {
+        query += ` WHERE created_at BETWEEN $1 AND $2`;
+      }
+
+      values.push(from, to);
+    }
+
+    query += ` ORDER BY id DESC`;
+
+    const result = await pool.query(query, values);
 
     res.json(result.rows);
 

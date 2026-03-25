@@ -8,25 +8,40 @@ function Appointments() {
 const [searchKey, setSearchKey] = useState("name");
   const token = localStorage.getItem("token");
   const API = "https://fullstack-mediadmin.onrender.com";
+// ======= DATE_FILTER_STATES_START =======
+const [fromDate, setFromDate] = useState("");
+const [toDate, setToDate] = useState("");
+const [dateType, setDateType] = useState("appointmentDate");
+// ======= DATE_FILTER_STATES_END =======
+  // ======= FETCH_WITH_FILTER_START =======
+const fetchAppointments = async () => {
+  setLoading(true);
 
-  const fetchAppointments = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch(`${API}/api/appointments`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+  try {
+    let url = `${API}/api/appointments`;
 
-      const data = await res.json();
-      if (!res.ok) return alert(data.message);
-
-      setAppointments(data);
-      setFiltered(data);
-    } catch {
-      alert("Failed to load appointments");
-    } finally {
-      setLoading(false);
+    if (fromDate && toDate) {
+      url += `?from=${fromDate}&to=${toDate}&type=${dateType}`;
     }
-  };
+
+    const res = await fetch(url, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) return alert(data.message);
+
+    setAppointments(data);
+    setFiltered(data);
+
+  } catch {
+    alert("Failed to load appointments");
+  } finally {
+    setLoading(false);
+  }
+};
+// ======= FETCH_WITH_FILTER_END =======
 
   const deleteAppointment = async (id) => {
     if (!window.confirm("Delete this appointment?")) return;
@@ -71,7 +86,7 @@ const [searchKey, setSearchKey] = useState("name");
   const formatDate = (date) => {
   if (!date) return "N/A";
 
-  const d = new Date(date.split("T")[0]); // 👈 important
+  const d = new Date(date); // 👈 FIXED
 
   if (isNaN(d.getTime())) return "Invalid";
 
@@ -223,7 +238,42 @@ const [searchKey, setSearchKey] = useState("name");
     flexWrap: "wrap",
     width: "100%",
   }}
->
+>// ======= DATE_FILTER_UI_START =======
+<div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+  
+  <select
+    value={dateType}
+    onChange={(e) => setDateType(e.target.value)}
+    className="search-box"
+  >
+    <option value="appointmentDate">Appointment Date</option>
+    <option value="createdAt">Created Date</option>
+  </select>
+
+  <input
+    type="date"
+    value={fromDate}
+    onChange={(e) => setFromDate(e.target.value)}
+    className="search-box"
+  />
+
+  <input
+    type="date"
+    value={toDate}
+    onChange={(e) => setToDate(e.target.value)}
+    className="search-box"
+  />
+
+  <button
+    onClick={fetchAppointments}
+    className="delete-btn"
+    style={{ background: "#2563eb" }}
+  >
+    Apply Filter
+  </button>
+
+</div>
+// ======= DATE_FILTER_UI_END =======
   <select
     value={searchKey}
     onChange={(e) => {
@@ -239,7 +289,6 @@ const [searchKey, setSearchKey] = useState("name");
     <option value="gender">Gender</option>
     <option value="symptoms">Symptoms</option>
     <option value="doctorPriority">Priority</option>
-    <option value="appointmentDate">Date</option>
   </select>
 
   <input
@@ -278,8 +327,8 @@ const [searchKey, setSearchKey] = useState("name");
     <div className="info"><b>Gender:</b> {a.gender}</div>
     <div className="info"><b>Symptoms:</b> {a.symptoms}</div>
     <div className="info"><b>Date:</b> {formatDate(a.appointmentDate)}</div>
-
     <div className="badge">{a.doctorPriority}</div>
+    <div className="info"><b>Created:</b> {formatDate(a.createdAt)}</div>
   </div>
 
   <button
