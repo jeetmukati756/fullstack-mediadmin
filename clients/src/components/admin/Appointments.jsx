@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import * as XLSX from "xlsx";
+import { saveAs } from "file-saver";
 
 function Appointments() {
   const [appointments, setAppointments] = useState([]);
@@ -11,7 +13,39 @@ const [searchKey, setSearchKey] = useState("name");
 const [fromDate, setFromDate] = useState("");
 const [toDate, setToDate] = useState("");
 const [dateType, setDateType] = useState("appointmentDate");
+const downloadExcel = () => {
+  if (filtered.length === 0) {
+    return alert("No data to export");
+  }
 
+  const formattedData = filtered.map((a) => ({
+    Name: a.name,
+    Email: a.email,
+    Phone: a.phone,
+    Age: a.age,
+    Gender: a.gender,
+    Symptoms: a.symptoms,
+    "Appointment Date": formatDate(a.appointmentDate),
+    "Created Date": formatDate(a.createdAt),
+    Priority: a.doctorPriority,
+  }));
+
+  const worksheet = XLSX.utils.json_to_sheet(formattedData);
+  const workbook = XLSX.utils.book_new();
+
+  XLSX.utils.book_append_sheet(workbook, worksheet, "Appointments");
+
+  const excelBuffer = XLSX.write(workbook, {
+    bookType: "xlsx",
+    type: "array",
+  });
+
+  const fileData = new Blob([excelBuffer], {
+    type: "application/octet-stream",
+  });
+
+  saveAs(fileData, `appointments_${Date.now()}.xlsx`);
+};
 const deleteAllAppointments = async () => {
   if (!fromDate || !toDate) {
     return alert("Select from and to date first");
@@ -388,6 +422,15 @@ const fetchAppointments = async () => {
   >
     Delete
   </button>
+  {/* ======= EXCEL_BUTTON_UI_START ======= */}
+<button
+  onClick={downloadExcel}
+  className="delete-btn"
+  style={{ background: "#16a34a" }}
+>
+  Download Excel
+</button>
+{/* ======= EXCEL_BUTTON_UI_END ======= */}
 </div>
       ))}
     </div>
