@@ -31,24 +31,31 @@ function Applications() {
   };
 
   const deleteApplication = async (id) => {
-    if (!window.confirm("Delete this application?")) return;
+  if (!window.confirm("Delete this application?")) return;
 
-    try {
-      const res = await fetch(`${API}/api/applications/${id}`, {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
-      });
+  try {
+    const res = await fetch(`${API}/api/applications/${id}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` },
+    });
 
-      const data = await res.json();
-      if (!res.ok) return alert(data.message);
+    if (!res) throw new Error("No response from server");
 
-      setApplications((prev) => prev.filter((a) => a.id !== id));
-      setFiltered((prev) => prev.filter((a) => a.id !== id));
-    } catch (err) {
-      console.error(err);
-      alert("Delete failed");
+    const data = await res.json();
+
+    if (!res.ok) {
+      alert(data.message || "Delete failed");
+      return;
     }
-  };
+
+    setApplications((prev) => prev.filter((a) => a.id !== id));
+    setFiltered((prev) => prev.filter((a) => a.id !== id));
+
+  } catch (err) {
+    console.error(err);
+    alert("Server unreachable / Network issue ⚠️");
+  }
+};
 
   useEffect(() => {
     fetchApplications();
@@ -66,7 +73,7 @@ function Applications() {
       }
 
       const value = a[searchKey];
-      if (!value) return false;
+      if (value === undefined || value === null) return false;
 
       return value.toString().toLowerCase().includes(q);
     })
@@ -236,8 +243,6 @@ function Applications() {
               <option value="lastName">Last Name</option>
               <option value="email">Email</option>
               <option value="phone">Phone</option>
-              <option value="dob">DOB</option>
-              <option value="address">Address</option>
               <option value="qualification">Qualification</option>
               <option value="experience">Experience</option>
               <option value="position">Position</option>
