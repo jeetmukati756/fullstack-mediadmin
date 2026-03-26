@@ -21,7 +21,13 @@ const apiKey = client.authentications["api-key"];
 apiKey.apiKey = process.env.BREVO_API_KEY;
 
 const apiInstance = new SibApiV3Sdk.TransactionalEmailsApi();
-
+const verifyOtpLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  max: 3,
+  standardHeaders: true,
+legacyHeaders: false,
+  message: "Too many attempts"
+});
 const PORT = process.env.PORT || 5000;
 const SECRET_KEY = process.env.SECRET_KEY;
 if (!SECRET_KEY) {
@@ -51,7 +57,7 @@ const limiter = rateLimit({
 }); 
 
 
-app.use(limiter);
+app.use("/api", limiter);
 
 /* ---------------- MIDDLEWARE ---------------- */
 
@@ -62,12 +68,11 @@ app.use(
         "https://fullstack-mediadmin.vercel.app",
         "http://localhost:5173"
       ];
-
-      if (!origin || allowedOrigins.includes(origin)) {
-        callback(null, true);
-      } else {
-        callback(new Error("Not allowed by CORS"));
-      }
+if (!origin || allowedOrigins.includes(origin)) {
+  callback(null, true);
+} else {
+  callback(new Error("Not allowed by CORS"));
+}
     },
     methods: ["GET", "POST", "PUT", "DELETE"],
     allowedHeaders: ["Content-Type", "Authorization"],
@@ -171,21 +176,22 @@ if (searchKey === "fullName") {
     [value]
   );
 } else {
+
+
+
   const columnMap = {
   email: "email",
   phone: "phone"
 };
 
-const column = columnMap[searchKey];
-if (!Object.keys(columnMap).includes(searchKey)) {
-  return res.status(400).json({ message: "Invalid search key" });
-}
-if (!column) {
+if (!columnMap.hasOwnProperty(searchKey)) {
   return res.status(400).json({ message: "Invalid search key" });
 }
 
+const column = columnMap[searchKey];
+
 user = await pool.query(
-  `SELECT id FROM users WHERE ${column}=$1`,
+  `SELECT id FROM users WHERE ${column} = $1`,
   [value]
 );
 }
@@ -212,8 +218,11 @@ user = await pool.query(
       if(r.status==="absent") absent++;
     });
 
-    const start = new Date(from + "T00:00:00");
-const end = new Date(to + "T00:00:00");
+    const start = new Date(from);
+const end = new Date(to);
+
+start.setHours(0,0,0,0);
+end.setHours(0,0,0,0);
 
 const totalDays =
   Math.floor((end - start) / (1000 * 60 * 60 * 24)) + 1;
@@ -239,10 +248,6 @@ if (!from || !to) {
   }
 
   try{
-    const users = await pool.query(
-      `SELECT id, firstname || ' ' || lastname AS name FROM users WHERE role='staff'`
-    );
-
     const result = await pool.query(`
   SELECT 
     u.id,
@@ -257,8 +262,11 @@ COUNT(CASE WHEN a.status='absent' THEN 1 END)::int AS absent
 `, [from, to]);
 
 const data = result.rows.map(r => {
-  const start = new Date(from + "T00:00:00");
-  const end = new Date(to + "T00:00:00");
+  const start = new Date(from);
+const end = new Date(to);
+
+start.setHours(0,0,0,0);
+end.setHours(0,0,0,0);
 
   const totalDays =
     Math.floor((end - start) / (1000 * 60 * 60 * 24)) + 1;
@@ -341,6 +349,8 @@ if (searchKey === "fullName") {
     [value]
   );
 } else {
+
+
   const columnMap = {
     email: "email",
     phone: "phone"
@@ -351,7 +361,6 @@ if (searchKey === "fullName") {
   if (!column) {
     return res.status(400).json({ message: "Invalid search key" });
   }
-
   user = await pool.query(
     `SELECT id FROM users WHERE ${column}=$1`,
     [value]
@@ -405,12 +414,14 @@ app.delete("/api/users/:id", authenticateToken, async (req, res) => {
     if (req.user.role !== "admin") {
       return res.status(403).json({ message: "Admin only" });
     }
+const userId = parseInt(req.params.id);
 
-    const id = req.params.id;
-
+if (isNaN(userId)) {
+  return res.status(400).json({ message: "Invalid ID" });
+}
     const result = await pool.query(
       "DELETE FROM users WHERE id=$1 AND role!='admin' RETURNING *",
-      [id]
+      [userId]
     );
 
     if (result.rowCount === 0) {
@@ -429,10 +440,12 @@ console.error("Error:", err.message);
 
 const storage = new CloudinaryStorage({
   cloudinary: cloudinary,
-  params: async (req) => {
+ params: async (req) => {
+  const index = Number(req.params.index);
 
-    const index = req.params.index;
-
+  if (!Number.isInteger(index) || index < 0 || index > 10) {
+    throw new Error("Invalid index");
+  }
     return {
   folder: "posters",
   public_id: `poster${index}`,
@@ -503,77 +516,107 @@ const otpLimiter = rateLimit({
     return req.body.email + "_" + ipKeyGenerator(req);
   },
 });
-app.post("/api/send-reset-otp", otpLimiter, async (req,res)=>{
 
-const { email } = req.body
+app.post("/api/send-reset-otp", otpLimiter, async (req, res) => {
+  let dbClient;
 
-if(!email || !email.includes("@")){
-return res.status(400).json({message:"Valid email required"})
-}
+  try {
+    const { email } = req.body;
 
+    // ✅ Email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return res.status(400).json({ message: "Valid email required" });
+    }
 
-try{
+    // ✅ Check user exists (INSIDE try)
+    const userExists = await pool.query(
+      "SELECT id FROM users WHERE email=$1",
+      [email]
+    );
 
-const user = await pool.query(
-"SELECT * FROM users WHERE email=$1",
-[email]
-)
+    if (userExists.rows.length === 0) {
+      return res.status(400).json({ message: "Email not registered" });
+    }
 
-if(user.rows.length === 0){
-return res.status(404).json({message:"Email not registered"})
-}
+    dbClient = await pool.connect();
+    await dbClient.query("BEGIN");
 
+    const existingOTP = await dbClient.query(
+      `SELECT * FROM password_resets 
+       WHERE email=$1 AND expires_at > NOW() 
+       FOR UPDATE`,
+      [email]
+    );
 
+    if (existingOTP.rows.length > 0) {
+      await dbClient.query("ROLLBACK");
+      return res.status(400).json({
+        message: "OTP already sent. Wait 5 minutes"
+      });
+    }
 
-await pool.query("BEGIN");
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const expires = new Date(Date.now() + 5 * 60 * 1000);
 
-const existingOTP = await pool.query(
-  "SELECT * FROM password_resets WHERE email=$1 AND expires_at > NOW() FOR UPDATE",
-  [email]
-);
+    await dbClient.query(
+      "DELETE FROM password_resets WHERE expires_at < NOW()"
+    );
 
-if (existingOTP.rows.length > 0) {
-  await pool.query("ROLLBACK");
-  return res.status(400).json({ message: "OTP already sent. Wait 5 minutes" });
-}
+    await dbClient.query(
+      "INSERT INTO password_resets(email,otp,expires_at) VALUES($1,$2,$3)",
+      [email, otp, expires]
+    );
 
+    // ✅ EMAIL PART SAFE
+    if (!process.env.BREVO_API_KEY) {
+      await dbClient.query("ROLLBACK");
+      return res.status(500).json({
+        message: "Email service not configured"
+      });
+    }
 
-const otp = Math.floor(100000 + Math.random()*900000).toString()
+    const emailSender = new SibApiV3Sdk.SendSmtpEmail();
+    emailSender.subject = "Password Reset OTP";
+    emailSender.htmlContent = `<h2>Your OTP: ${otp}</h2><p>Valid for 5 minutes</p>`;
+    emailSender.sender = {
+      name: "MediAdmin",
+      email: "jeetmukati756@gmail.com"
+    };
+    emailSender.to = [{ email }];
 
-const expires = new Date(Date.now() + 5*60*1000)
-await pool.query(
-  "DELETE FROM password_resets WHERE expires_at < NOW()"
-);
-await pool.query(
-"INSERT INTO password_resets(email,otp,expires_at) VALUES($1,$2,$3)",
-[email,otp,expires]
-)
+    await apiInstance.sendTransacEmail(emailSender);
 
-const emailSender = new SibApiV3Sdk.SendSmtpEmail()
+    await dbClient.query("COMMIT");
 
-emailSender.subject = "Password Reset OTP"
-emailSender.htmlContent = `<h2>Your OTP: ${otp}</h2><p>Valid for 5 minutes</p>`
-emailSender.sender = {name:"MediAdmin",email:"jeetmukati756@gmail.com"}
-emailSender.to = [{email}]
+    return res.json({ message: "OTP sent to email" });
 
-await apiInstance.sendTransacEmail(emailSender)
-await pool.query("COMMIT");
-res.json({message:"OTP sent to email"})
+  } catch (err) {
+    console.error("OTP ERROR:", err);
 
-}catch(err){
-await pool.query("ROLLBACK");
-console.error(err)
-res.status(500).json({message:"Server error"})
-}
+    if (dbClient) {
+      try {
+        await dbClient.query("ROLLBACK");
+      } catch {}
+    }
 
-})
-app.post("/api/verify-reset-otp", async (req,res)=>{
+    return res.status(500).json({
+      message: "Failed to send OTP"
+    });
+
+  } finally {
+    if (dbClient) dbClient.release();
+  }
+});
+app.post("/api/verify-reset-otp", verifyOtpLimiter, async (req,res)=>{
 try{
 
 const {email,otp} = req.body
 
 const result = await pool.query(
-"SELECT * FROM password_resets WHERE email=$1 AND otp=$2 ORDER BY id DESC LIMIT 1",
+`SELECT * FROM password_resets 
+WHERE email=$1 AND otp=$2 AND verified=false AND expires_at > NOW()
+ORDER BY id DESC LIMIT 1`,
 [email,otp]
 )
 
@@ -587,10 +630,19 @@ if(new Date(record.expires_at) < new Date()){
 return res.status(400).json({message:"OTP expired"})
 }
 
-await pool.query(
-"UPDATE password_resets SET verified=true WHERE id=$1 AND verified=false",
-[record.id]
-)
+const update = await pool.query(
+  `UPDATE password_resets 
+   SET verified=true 
+   WHERE id=$1 AND verified=false 
+   RETURNING *`,
+  [record.id]
+);
+
+if (update.rowCount === 0) {
+  return res.status(400).json({
+    message: "Already used or invalid OTP"
+  });
+}
 
 res.json({message:"OTP verified"})
 
@@ -599,47 +651,78 @@ console.error(err)
 res.status(500).json({message:"Server error"})
 }
 })
-app.post("/api/reset-password", async (req,res)=>{
-try{
+const resetLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 5,
+  keyGenerator: (req) => {
+    return req.body.email + "_" + req.ip;
+  },
+});
+app.post("/api/reset-password", resetLimiter, async (req, res) => {
+  const client = await pool.connect();
 
-const { email, newPassword } = req.body
+  try {
+    const { email, newPassword } = req.body;
 
-if(!email || !email.includes("@")){
-  return res.status(400).json({message:"Valid email required"})
-}
+    // ✅ Email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return res.status(400).json({ message: "Valid email required" });
+    }
 
-if(!newPassword || newPassword.length < 6){
-return res.status(400).json({message:"Password must be at least 6 characters"})
-}
+    // ✅ Password validation
+    if (!newPassword || newPassword.length < 6) {
+      return res.status(400).json({
+        message: "Password must be at least 6 characters"
+      });
+    }
 
-const reset = await pool.query(
-"SELECT * FROM password_resets WHERE email=$1 AND verified=true AND expires_at > NOW() ORDER BY id DESC LIMIT 1",
-[email]
-)
+    await client.query("BEGIN");
 
-if(reset.rows.length === 0){
-return res.status(400).json({message:"OTP not verified"})
-}
+    // ✅ Get latest verified OTP
+    const reset = await client.query(
+      `SELECT * FROM password_resets 
+       WHERE email=$1 
+       AND verified=true 
+       AND expires_at > NOW()
+       ORDER BY id DESC 
+       LIMIT 1`,
+      [email]
+    );
 
-const hashed = await bcrypt.hash(newPassword,10)
+    if (reset.rows.length === 0) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({ message: "OTP not verified" });
+    }
 
-await pool.query(
-"UPDATE users SET password=$1 WHERE email=$2",
-[hashed,email]
-)
+    // ✅ Hash password
+    const hashed = await bcrypt.hash(newPassword, 10);
 
-await pool.query(
-"DELETE FROM password_resets WHERE email=$1",
-[email]
-)
+    // ✅ Update password
+    await client.query(
+      "UPDATE users SET password=$1 WHERE email=$2",
+      [hashed, email]
+    );
 
-res.json({message:"Password updated successfully"})
+    // ✅ Delete only used OTP (IMPORTANT FIX)
+    await client.query(
+      "DELETE FROM password_resets WHERE id=$1",
+      [reset.rows[0].id]
+    );
 
-}catch(err){
-console.error(err)
-res.status(500).json({message:"Server error"})
-}
-})
+    await client.query("COMMIT");
+
+    return res.json({ message: "Password updated successfully" });
+
+  } catch (err) {
+    await client.query("ROLLBACK");
+    console.error(err);
+    return res.status(500).json({ message: "Server error" });
+
+  } finally {
+    client.release();
+  }
+});
 /* ---------------- LOGIN ---------------- */
 const loginLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
@@ -728,8 +811,8 @@ app.post("/api/register", authenticateToken, async (req, res) => {
   phone,
   address
 } = req.body;
-
-if (!email || !email.includes("@")) {
+const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+if (!emailRegex.test(email)) {
   return res.status(400).json({ message: "Valid email required" });
 }
 
@@ -864,7 +947,9 @@ app.delete("/api/applications/:id", authenticateToken, async (req, res) => {
     }
 
     const id = req.params.id;
-
+if (isNaN(id)) {
+  return res.status(400).json({ message: "Invalid ID" });
+}
     await pool.query(
       "DELETE FROM applications WHERE id=$1",
       [id]
@@ -879,8 +964,13 @@ app.delete("/api/applications/:id", authenticateToken, async (req, res) => {
 });
 
 /* ---------------- APPOINTMENTS ---------------- */
+const appointmentLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 20,
+  message: "Too many appointment requests"
+});
 
-app.post("/api/appointments",
+app.post("/api/appointments", appointmentLimiter,
   [
     body("name").notEmpty(),
     body("email").isEmail(),
@@ -1023,7 +1113,9 @@ app.delete("/api/appointments/:id", authenticateToken, async (req, res) => {
     }
 
     const id = req.params.id;
-
+if (isNaN(id)) {
+  return res.status(400).json({ message: "Invalid ID" });
+}
     await pool.query(
       "DELETE FROM appointments WHERE id=$1",
       [id]
@@ -1111,23 +1203,34 @@ app.post("/api/attendance", authenticateToken, async (req,res)=>{
   if(!date || !records){
     return res.status(400).json({message:"Invalid data"})
   }
-
+if (!Array.isArray(records) || records.length === 0) {
+  return res.status(400).json({ message: "Invalid records array" });
+}
   if(req.user.role !== "admin"){
     return res.status(403).json({message:"Admin only"})
   }
 
   try{
 
-    await Promise.all(
-  records.map(async (r) => {
-    await pool.query(
+    for (const r of records) {
+  if (!r.user_id || !r.status) {
+    return res.status(400).json({
+      message: "Invalid attendance data",
+      badRecord: r
+    });
+  }
+}
+
+await Promise.all(
+  records.map((r) =>
+    pool.query(
       `INSERT INTO attendance(user_id,date,status)
        VALUES($1,$2,$3)
        ON CONFLICT (user_id, date)
        DO UPDATE SET status = EXCLUDED.status`,
       [r.user_id, date, r.status]
-    );
-  })
+    )
+  )
 );
 
     res.json({message:"Attendance saved"})
@@ -1173,7 +1276,10 @@ app.get("/api/my-attendance", authenticateToken, async (req,res)=>{
 
 app.use((err, req, res, next) => {
   console.error(err.stack);
-  res.status(500).json({ message: "Internal Server Error" });
+  res.status(500).json({ 
+  message: "Internal Server Error",
+  error: process.env.NODE_ENV === "development" ? err.message : undefined
+});
 });
 
 /* ---------------- START SERVER ---------------- */
