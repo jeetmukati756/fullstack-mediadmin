@@ -190,11 +190,7 @@ const fetchAppointments = async () => {
   width: 100%;
   min-width: 0;
 }
-.filter-container {
-  border: 2px solid red;
-  border-radius: 12px;
-  padding: 10px;
-}
+
         .grid {
           display: grid;
           grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -312,10 +308,7 @@ const fetchAppointments = async () => {
     width: "100%",
   }}
 >
-<div
-  className="filter-container"
-  style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}
->
+<div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
   
   <select
     value={dateType}
