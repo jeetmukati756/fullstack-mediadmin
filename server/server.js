@@ -1051,14 +1051,20 @@ app.get("/api/appointments", authenticateToken, async (req, res) => {
 
     // 👉 DATE FILTER LOGIC
     if (from && to && type) {
-      if (type === "appointmentDate") {
-        query += ` WHERE appointmentdate BETWEEN $1 AND $2`;
-      } else if (type === "createdAt") {
-        query += ` WHERE created_at BETWEEN $1 AND $2`;
-      }
+  if (type === "appointmentDate") {
+    query += ` 
+      WHERE appointmentdate >= $1::date 
+      AND appointmentdate < ($2::date + INTERVAL '1 day')
+    `;
+  } else if (type === "createdAt") {
+    query += ` 
+      WHERE created_at >= $1::date 
+      AND created_at < ($2::date + INTERVAL '1 day')
+    `;
+  }
 
-      values.push(from, to);
-    }
+  values.push(from, to);
+}
 
     query += ` ORDER BY id DESC`;
 
@@ -1086,12 +1092,20 @@ app.delete("/api/appointments", authenticateToken, async (req, res) => {
     let query = "";
 
     if (type === "appointmentDate") {
-      query = `DELETE FROM appointments WHERE appointmentdate BETWEEN $1 AND $2`;
-    } else if (type === "createdAt") {
-      query = `DELETE FROM appointments WHERE created_at BETWEEN $1 AND $2`;
-    } else {
-      return res.status(400).json({ message: "Invalid type" });
-    }
+  query = `
+    DELETE FROM appointments
+    WHERE appointmentdate >= $1::date
+    AND appointmentdate < ($2::date + INTERVAL '1 day')
+  `;
+} else if (type === "createdAt") {
+  query = `
+    DELETE FROM appointments
+    WHERE created_at >= $1::date
+    AND created_at < ($2::date + INTERVAL '1 day')
+  `;
+} else {
+  return res.status(400).json({ message: "Invalid type" });
+}
 
     const result = await pool.query(query, [from, to]);
 
