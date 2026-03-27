@@ -1149,7 +1149,14 @@ app.get("/api/staff-users", authenticateToken, async (req,res)=>{
     }
 
     const result = await pool.query(
-      "SELECT id, firstname AS \"firstName\", lastname AS \"lastName\" FROM users WHERE role='staff'"
+      `SELECT 
+  id,
+  firstname AS "firstName",
+  lastname AS "lastName",
+  email,
+  phone
+FROM users
+WHERE role='staff'`
     )
 
     res.json(result.rows)

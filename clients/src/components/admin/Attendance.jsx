@@ -206,7 +206,9 @@ useEffect(() => {
             }}
           >
             <b>{u.firstName} {u.lastName}</b>
-
+            <div style={{ fontSize: "12px", color: "gray" }}>
+  {u.email} | {u.phone}
+</div>
             <div>
               <label>
   <input
