@@ -1,6 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
+
 function Pricing() {
   const navigate = useNavigate();
 
@@ -93,100 +94,133 @@ function Pricing() {
     <>
       <style>{`
         * { box-sizing: border-box; }
-        html, body { margin: 0; padding: 0; overflow-x: hidden; width: 100%; }
 
         .pricing-page {
-          width: 100%;
           min-height: 100vh;
-          padding: 40px 10px;
-          background: linear-gradient(135deg, #e0f2fe, #eef2ff);
-          font-family: sans-serif;
+          background: linear-gradient(135deg, #eef2ff, #f8fafc);
+          padding: 60px 15px;
+          font-family: 'Poppins', sans-serif;
+          overflow-x: hidden;
         }
 
         .heading {
           text-align: center;
-          font-size: 24px;
-          font-weight: 700;
+          font-size: 34px;
+          font-weight: 800;
           margin-bottom: 10px;
+          color: #0f172a;
+          word-break: break-word;
         }
 
         .subheading {
           text-align: center;
-          font-size: 13px;
-          margin-bottom: 30px;
+          font-size: 15px;
+          margin-bottom: 50px;
+          color: #475569;
         }
 
         .grid {
           display: grid;
-          grid-template-columns: 1fr;
-          gap: 15px;
-          width: 100%;
+          gap: 30px;
+          max-width: 1200px;
+          margin: auto;
+        }
+
+        @media (min-width: 600px) {
+          .grid { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (min-width: 992px) {
+          .grid { grid-template-columns: repeat(3, 1fr); }
         }
 
         .card {
-          width: 100%;
-          max-width: 100%;
-          background: #ffffff;
-          border-radius: 14px;
-          padding: 15px 10px;
+          background: rgba(255,255,255,0.7);
+          backdrop-filter: blur(16px);
+          border-radius: 22px;
+          padding: 25px;
           text-align: center;
-          box-shadow: 0 6px 18px rgba(0,0,0,0.08);
-          overflow: hidden;
+          transition: all 0.35s ease;
+          border: 1px solid rgba(255,255,255,0.4);
+          box-shadow: 0 15px 40px rgba(0,0,0,0.08);
+          cursor: pointer;
         }
 
-        .icon { font-size: 24px; margin-bottom: 6px; }
-        .title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
-        .price { font-size: 18px; font-weight: 700; margin: 6px 0; }
-        .features { list-style: none; padding: 0; margin-bottom: 10px; }
-        .features li { font-size: 11px; margin-bottom: 4px; }
+        .card:hover {
+          transform: translateY(-10px) scale(1.03);
+          box-shadow: 0 25px 60px rgba(37,99,235,0.25);
+        }
+
+        .icon {
+          font-size: 40px;
+          margin-bottom: 12px;
+        }
+
+        .title {
+          font-size: 18px;
+          font-weight: 700;
+          margin-bottom: 6px;
+          color: #0f172a;
+        }
+
+        .price {
+          font-size: 22px;
+          font-weight: 800;
+          margin: 10px 0;
+          color: #2563eb;
+        }
+
+        .features {
+          list-style: none;
+          padding: 0;
+          margin-bottom: 15px;
+        }
+
+        .features li {
+          font-size: 14px;
+          margin-bottom: 6px;
+          color: #475569;
+        }
+
         .btn {
           width: 100%;
-          padding: 7px;
-          border-radius: 18px;
+          padding: 10px;
+          border-radius: 30px;
           border: none;
-          font-size: 11px;
+          font-size: 14px;
           font-weight: 600;
           cursor: pointer;
-          background: #3b82f6;
+          background: linear-gradient(135deg, #2563eb, #1e3a8a);
           color: white;
+          transition: 0.3s;
         }
 
-        /* Tablet */
-        @media (min-width: 500px) {
-          .grid { grid-template-columns: repeat(2, 1fr); }
-          .heading { font-size: 26px; }
-          .subheading { font-size: 14px; }
-          .title { font-size: 16px; }
-          .price { font-size: 20px; }
+        .btn:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 10px 25px rgba(37,99,235,0.4);
+        }
+
+        @media (max-width: 272px) {
+          .title { font-size: 14px; }
+          .price { font-size: 18px; }
           .features li { font-size: 12px; }
-          .btn { font-size: 12px; padding: 8px; }
+          .icon { font-size: 28px; }
         }
 
-        /* Medium screens */
-        @media (min-width: 768px) {
-          .grid { grid-template-columns: repeat(3, 1fr); }
-          .heading { font-size: 28px; }
+        @media (max-width: 195px) {
+          .heading {
+            font-size: 18px;
+            padding: 0 5px;
+          }
         }
 
-        /* Large screens */
-        @media (min-width: 1100px) {
-          .grid { grid-template-columns: repeat(3, 1fr); } /* max 3 cards */
-          .heading { font-size: 30px; }
-        }
       `}</style>
 
       <div className="pricing-page">
         <Helmet>
-  <title>Hospital Charges & Treatment Cost | Shri Gurupad Hospital</title>
-  <meta 
-    name="description" 
-    content="Check affordable hospital charges including delivery package, surgery cost, ICU, ward charges, and consultation fees at Shri Gurupad Hospital." 
-  />
-  <meta 
-    name="keywords" 
-    content="hospital charges, delivery package cost, surgery cost, ICU charges, ward charges, hospital pricing" 
-  />
-</Helmet>
+          <title>Hospital Charges & Treatment Cost | Shri Gurupad Hospital</title>
+        </Helmet>
+
         <h2 className="heading">Our Pricing Plans</h2>
         <p className="subheading">
           Transparent & Affordable Healthcare Packages
