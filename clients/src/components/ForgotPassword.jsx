@@ -8,6 +8,8 @@ function ForgotPassword() {
   const [otp, setOtp] = useState("");
   const [password, setPassword] = useState("");
   const [step, setStep] = useState(1);
+  const [verifying, setVerifying] = useState(false);
+const [updating, setUpdating] = useState(false);
   const navigate = useNavigate();
 
   const sendOtp = async () => {
@@ -37,7 +39,10 @@ function ForgotPassword() {
     }
   };
 
-  const verifyOtp = async () => {
+ const verifyOtp = async () => {
+  setVerifying(true);   // 🔥 start loading
+
+  try {
     const res = await fetch(
       "https://fullstack-mediadmin.onrender.com/api/verify-reset-otp",
       {
@@ -54,9 +59,18 @@ function ForgotPassword() {
     } else {
       alert(data.message);
     }
-  };
+  } catch (err) {
+    console.error(err);
+    alert("Something went wrong");
+  } finally {
+    setVerifying(false);  // 🔥 stop loading
+  }
+};
 
-  const resetPassword = async () => {
+ const resetPassword = async () => {
+  setUpdating(true);  // 🔥 start loading
+
+  try {
     const res = await fetch(
       "https://fullstack-mediadmin.onrender.com/api/reset-password",
       {
@@ -74,7 +88,13 @@ function ForgotPassword() {
     } else {
       alert(data.message);
     }
-  };
+  } catch (err) {
+    console.error(err);
+    alert("Something went wrong");
+  } finally {
+    setUpdating(false); // 🔥 stop loading
+  }
+};
 
   return (
     <>
@@ -224,9 +244,13 @@ function ForgotPassword() {
                 className="fp-input"
               />
 
-              <button onClick={verifyOtp} className="fp-btn">
-                Verify OTP
-              </button>
+              <button 
+  onClick={verifyOtp} 
+  className="fp-btn"
+  disabled={verifying}
+>
+  {verifying ? "Verifying OTP..." : "Verify OTP"}
+</button>
             </>
           )}
 
@@ -240,9 +264,13 @@ function ForgotPassword() {
                 className="fp-input"
               />
 
-              <button onClick={resetPassword} className="fp-btn">
-                Update Password
-              </button>
+              <button 
+  onClick={resetPassword} 
+  className="fp-btn"
+  disabled={updating}
+>
+  {updating ? "Updating Password..." : "Update Password"}
+</button>
             </>
           )}
         </div>
