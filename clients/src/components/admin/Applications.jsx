@@ -100,6 +100,50 @@ const deleteAllApplications = async () => {
     alert("Delete failed");
   }
 };
+const downloadExcel = () => {
+  if (filtered.length === 0) {
+    return alert("No data to export");
+  }
+
+  const headers = [
+    "First Name",
+    "Last Name",
+    "Email",
+    "Phone",
+    "DOB",
+    "Address",
+    "Qualification",
+    "Experience",
+    "Position",
+    "Applied On",
+  ];
+
+  const rows = filtered.map((a) => [
+    a.firstName,
+    a.lastName,
+    a.email,
+    a.phone,
+    formatDate(a.dob),
+    a.address,
+    a.qualification,
+    a.experience,
+    a.position,
+    formatDate(a.createdAt),
+  ]);
+
+  let csvContent =
+    "data:text/csv;charset=utf-8," +
+    [headers, ...rows]
+      .map((e) => e.map((v) => `"${v}"`).join(","))
+      .join("\n");
+
+  const link = document.createElement("a");
+  link.href = encodeURI(csvContent);
+  link.download = "applications.csv";
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+};
   useEffect(() => {
     fetchApplications();
   }, []);
@@ -312,6 +356,13 @@ const deleteAllApplications = async () => {
   className="delete-btn"
 >
   Delete All
+</button>
+<button
+  onClick={downloadExcel}
+  className="delete-btn"
+  style={{ background: "#16a34a" }}
+>
+  Download Excel
 </button>
             <select
               value={searchKey}
