@@ -914,22 +914,38 @@ app.get("/api/applications", authenticateToken, async (req, res) => {
       return res.status(403).json({ message: "Admin only" });
     }
 
-   const result = await pool.query(`
-SELECT 
-  id,
-  firstname AS "firstName",
-  lastname AS "lastName",
-  email,
-  phone,
-  dob,
-  address,
-  position,
-  qualification,
-  experience,
-  license
-FROM applications
-ORDER BY id DESC
-`);
+    const { from, to } = req.query;
+
+    let query = `
+      SELECT 
+        id,
+        firstname AS "firstName",
+        lastname AS "lastName",
+        email,
+        phone,
+        dob,
+        address,
+        position,
+        qualification,
+        experience,
+        license,
+        created_at AS "createdAt"
+      FROM applications
+    `;
+
+    let values = [];
+
+    // ✅ DATE FILTER (ONLY CREATED DATE)
+    if (from && to) {
+      query += `
+        WHERE created_at::date BETWEEN $1::date AND $2::date
+      `;
+      values.push(from, to);
+    }
+
+    query += ` ORDER BY id DESC`;
+
+    const result = await pool.query(query, values);
 
     res.json(result.rows);
 

@@ -6,29 +6,40 @@ function Applications() {
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
   const [searchKey, setSearchKey] = useState("firstName");
-
+const [fromDate, setFromDate] = useState("");
+const [toDate, setToDate] = useState("");
   const token = localStorage.getItem("token");
   const API = "https://fullstack-mediadmin.onrender.com";
 
   const fetchApplications = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch(`${API}/api/applications`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+  setLoading(true);
 
-      const data = await res.json();
-      if (!res.ok) return alert(data.message);
+  try {
+    let url = `${API}/api/applications`;
 
-      setApplications(data);
-      setFiltered(data);
-    } catch (err) {
-      console.error(err);
-      alert("Failed to load applications");
-    } finally {
-      setLoading(false);
+    // ✅ date filter add
+    if (fromDate && toDate) {
+      url += `?from=${fromDate}&to=${toDate}`;
     }
-  };
+
+    const res = await fetch(url, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) return alert(data.message);
+
+    setApplications(data);
+    setFiltered(data);
+
+  } catch (err) {
+    console.error(err);
+    alert("Failed to load applications");
+  } finally {
+    setLoading(false);
+  }
+};
 
   const deleteApplication = async (id) => {
   if (!window.confirm("Delete this application?")) return;
@@ -231,6 +242,39 @@ function Applications() {
     width: "100%"
   }}
 >
+<input
+  type="date"
+  value={fromDate}
+  onChange={(e) => setFromDate(e.target.value)}
+  className="search-box"
+/>
+
+<input
+  type="date"
+  value={toDate}
+  onChange={(e) => setToDate(e.target.value)}
+  className="search-box"
+/>
+
+<button
+  onClick={fetchApplications}
+  className="delete-btn"
+  style={{ background: "#2563eb" }}
+>
+  Apply Filter
+</button>
+
+<button
+  onClick={() => {
+    setFromDate("");
+    setToDate("");
+    fetchApplications();
+  }}
+  className="delete-btn"
+  style={{ background: "gray" }}
+>
+  Reset
+</button>
             <select
               value={searchKey}
               onChange={(e) => {
@@ -286,7 +330,7 @@ function Applications() {
     <div className="info"><b>Address:</b> {app.address}</div>
     <div className="info"><b>Qualification:</b> {app.qualification}</div>
     <div className="info"><b>Experience:</b> {app.experience} yrs</div>
-
+    <div className="info"><b>Applied On:</b> {formatDate(app.createdAt)}</div>
     <div className="badge">{app.position}</div>
   </div>
 

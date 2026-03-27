@@ -419,8 +419,8 @@ const fetchAppointments = async () => {
     <div className="info"><b>Gender:</b> {a.gender}</div>
     <div className="info"><b>Symptoms:</b> {a.symptoms}</div>
     <div className="info"><b>Date:</b> {formatDate(a.appointmentDate)}</div>
-    <div className="badge">{a.doctorPriority}</div>
     <div className="info"><b>Created:</b> {formatDate(a.createdAt)}</div>
+    <div className="badge">{a.doctorPriority}</div>
   </div>
 
   <button
