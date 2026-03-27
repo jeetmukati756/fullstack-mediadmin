@@ -64,11 +64,15 @@ data.forEach(r => {
   const saveAttendance = async () => {
     if (!attendanceDate) return alert("Select date first");
 
-    const records = staffUsers.map(u => ({
-      user_id: u.id,
-      status: attendance[u.id] || "not_marked"
-    }));
-
+    const records = staffUsers
+  .filter(u => attendance[u.id] && attendance[u.id] !== "not_marked")
+  .map(u => ({
+    user_id: u.id,
+    status: attendance[u.id]
+  }));
+if (records.length === 0) {
+    return alert("At least one attendance mark karo");
+  }
     const res = await fetch(`${API}/api/attendance`, {
       method: "POST",
       headers: {

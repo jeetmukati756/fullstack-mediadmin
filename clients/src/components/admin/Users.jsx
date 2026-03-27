@@ -177,7 +177,6 @@ body {
     <option value="lastName">Last Name</option>
     <option value="email">Email</option>
     <option value="phone">Phone</option>
-    <option value="address">Address</option>
     <option value="role">Role</option>
   </select>
 

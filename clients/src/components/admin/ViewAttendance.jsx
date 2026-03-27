@@ -114,7 +114,7 @@ const downloadExcel = () => {
 
   const deleteAllAttendance = async () => {
     if (!from || !to) return alert("Select date range");
-    if (!window.confirm("⚠️ Delete ALL attendance?")) return;
+    if (!window.confirm("⚠️ Delete ALL attendance within this date?")) return;
 
     await fetch(`${API}/api/attendance/all`, {
       method: "DELETE",
