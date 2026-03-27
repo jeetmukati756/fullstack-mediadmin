@@ -314,6 +314,34 @@ ORDER BY id DESC
     res.status(500).json({ message: "Server error" });
   }
 });
+app.delete("/api/applications/delete-range", authenticateToken, async (req, res) => {
+  try {
+    if (req.user.role !== "admin") {
+      return res.status(403).json({ message: "Admin only" });
+    }
+
+    const { from, to } = req.body;
+
+    if (!from || !to) {
+      return res.status(400).json({ message: "Date range required" });
+    }
+
+    const result = await pool.query(
+      `DELETE FROM applications 
+       WHERE created_at::date BETWEEN $1::date AND $2::date`,
+      [from, to]
+    );
+
+    res.json({
+      message: "Applications deleted",
+      count: result.rowCount,
+    });
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Server error" });
+  }
+});
 app.delete("/api/attendance/user", authenticateToken, async (req,res)=>{
   const { searchKey, value, from, to } = req.body;
 if (!from || !to) {

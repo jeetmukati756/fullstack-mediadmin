@@ -67,7 +67,39 @@ const [toDate, setToDate] = useState("");
     alert("Server unreachable / Network issue ⚠️");
   }
 };
+const deleteAllApplications = async () => {
+  if (!fromDate || !toDate) {
+    return alert("Select date range first");
+  }
 
+  if (!window.confirm("Delete ALL applications in selected date range?"))
+    return;
+
+  try {
+    const res = await fetch(`${API}/api/applications/delete-range`, {
+      method: "DELETE",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        from: fromDate,
+        to: toDate,
+      }),
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) return alert(data.message);
+
+    alert("Deleted successfully");
+
+    fetchApplications(); // 🔥 refresh list
+  } catch (err) {
+    console.error(err);
+    alert("Delete failed");
+  }
+};
   useEffect(() => {
     fetchApplications();
   }, []);
@@ -274,6 +306,12 @@ const [toDate, setToDate] = useState("");
   style={{ background: "gray" }}
 >
   Reset
+</button>
+<button
+  onClick={deleteAllApplications}
+  className="delete-btn"
+>
+  Delete All
 </button>
             <select
               value={searchKey}
