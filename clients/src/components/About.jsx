@@ -1,35 +1,35 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
+
 const About = () => {
   const [width, setWidth] = useState(
-  typeof window !== "undefined" ? window.innerWidth : 1200
-);
+    typeof window !== "undefined" ? window.innerWidth : 1200
+  );
+
   useEffect(() => {
     const handleResize = () => setWidth(window.innerWidth);
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  const isSmall = width <= 400;
   const isUltraSmall = width <= 245;
+
   const dynamicCardPadding =
     width <= 200
-      ? "15px"
+      ? "12px"
       : width <= 300
-      ? "25px"
-      : "40px";
+      ? "20px"
+      : "35px";
 
   return (
     <main style={styles.wrapper}>
       <Helmet>
-  <title>About | Shri Gurupad Hospital</title>
-  <meta
-    name="description"
-    content="About Shri Gurupad Hospital. Trusted healthcare services with expert doctors and modern facilities."
-  />
-</Helmet>
-            <section
+        <title>About | Shri Gurupad Hospital</title>
+      </Helmet>
+
+      {/* HERO */}
+      <section
         style={{
           ...styles.hero,
           padding: isUltraSmall ? "60px 10px" : "100px 20px",
@@ -39,11 +39,8 @@ const About = () => {
           <h1
             style={{
               ...styles.title,
-              fontSize: isUltraSmall
-                ? "18px"
-                : isSmall
-                ? "28px"
-                : "48px",
+              fontSize:
+                width <= 300 ? "18px" : width <= 600 ? "28px" : "48px",
             }}
           >
             About Shri Gurupad Hospital
@@ -52,35 +49,40 @@ const About = () => {
           <p
             style={{
               ...styles.subtitle,
-              fontSize: isUltraSmall ? "12px" : "18px",
+              fontSize: width <= 300 ? "12px" : "18px",
             }}
           >
-            Delivering excellence in healthcare with compassion, integrity, and innovation.
+            Delivering excellence in healthcare with compassion,
+            integrity, and innovation.
           </p>
         </div>
       </section>
+
+      {/* WHO WE ARE */}
       <section style={styles.section}>
         <div style={styles.container}>
           <h2
             style={{
               ...styles.sectionHeading,
-              fontSize: isUltraSmall ? "16px" : "32px",
+              fontSize: width <= 300 ? "16px" : "32px",
             }}
           >
             Who We Are
           </h2>
 
           <p style={styles.text}>
-            Shri Gurupad Hospital is a modern, multispecialty healthcare institution
-            dedicated to providing world-class medical services.
+            Shri Gurupad Hospital is a modern, multispecialty healthcare
+            institution dedicated to providing world-class medical services.
           </p>
 
           <p style={styles.text}>
-            With advanced infrastructure and ethical practices, we create a healing
-            environment built on trust and excellence.
+            With advanced infrastructure and ethical practices, we create a
+            healing environment built on trust and excellence.
           </p>
         </div>
       </section>
+
+      {/* MISSION VISION VALUES */}
       <section style={styles.mvvSection}>
         <div
           style={{
@@ -91,31 +93,48 @@ const About = () => {
                 : width > 600
                 ? "repeat(2, 1fr)"
                 : "1fr",
-            gap: isUltraSmall ? "20px" : "40px",
+            gap: width <= 300 ? "20px" : "40px",
           }}
         >
-          <div
-            style={{
-              ...styles.card,
-              padding: dynamicCardPadding,
-            }}
-          >
-            <h3 style={styles.cardTitle}>🎯 Our Mission</h3>
-            <p>
-              To provide high-quality, affordable healthcare services that improve lives.
-            </p>
-          </div>
-          <div
-            style={{
-              ...styles.card,
-              padding: dynamicCardPadding,
-            }}
-          >
-            <h3 style={styles.cardTitle}>🌟 Our Vision</h3>
-            <p>
-              To become the most trusted healthcare provider recognized for excellence.
-            </p>
-          </div>
+          {/* CARD */}
+          {[
+            {
+              title: "🎯 Our Mission",
+              content:
+                "To provide high-quality, affordable healthcare services that improve lives.",
+            },
+            {
+              title: "🌟 Our Vision",
+              content:
+                "To become the most trusted healthcare provider recognized for excellence.",
+            },
+          ].map((item, i) => (
+            <div
+              key={i}
+              style={{
+                ...styles.card,
+                padding: dynamicCardPadding,
+              }}
+              onMouseEnter={(e) => {
+                if (width > 500) {
+                  e.currentTarget.style.transform =
+                    "translateY(-10px) scale(1.02)";
+                  e.currentTarget.style.boxShadow =
+                    "0 25px 60px rgba(37,99,235,0.25)";
+                }
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.transform = "none";
+                e.currentTarget.style.boxShadow =
+                  "0 15px 40px rgba(0,0,0,0.08)";
+              }}
+            >
+              <h3 style={styles.cardTitle}>{item.title}</h3>
+              <p>{item.content}</p>
+            </div>
+          ))}
+
+          {/* VALUES CARD */}
           <div
             style={{
               ...styles.card,
@@ -132,13 +151,15 @@ const About = () => {
           </div>
         </div>
       </section>
+
+      {/* CTA */}
       <section
         style={{
           ...styles.cta,
           padding: isUltraSmall ? "50px 10px" : "80px 20px",
         }}
       >
-        <h2 style={{ fontSize: isUltraSmall ? "16px" : "30px" }}>
+        <h2 style={{ fontSize: width <= 300 ? "16px" : "30px" }}>
           We Are Available 24/7
         </h2>
 
@@ -146,47 +167,52 @@ const About = () => {
           Your health is our highest priority.
         </p>
 
-        <Link to="/contact" style={styles.ctaBtn}>
+        <Link
+          to="/contact"
+          style={{
+            ...styles.ctaBtn,
+            fontSize: width <= 300 ? "12px" : "14px",
+            padding: width <= 300 ? "10px 20px" : "14px 35px",
+          }}
+        >
           Contact Hospital
         </Link>
       </section>
     </main>
   );
 };
+
 const styles = {
   wrapper: {
     fontFamily: "Poppins, sans-serif",
-    background: "#f4f8ff",
+    background: "linear-gradient(135deg, #eef2ff, #f8fafc)",
     overflowX: "hidden",
   },
 
   hero: {
     textAlign: "center",
     background:
-      "linear-gradient(135deg, #0d6efd, #00c6ff)",
+      "linear-gradient(135deg, #1e3a8a, #2563eb, #3b82f6)",
     color: "#fff",
   },
 
   heroContent: {
     maxWidth: "900px",
     margin: "auto",
-    wordBreak: "break-word",
   },
 
   title: {
-    fontWeight: "700",
+    fontWeight: "800",
     lineHeight: "1.2",
-    wordBreak: "break-word",
   },
 
   subtitle: {
     marginTop: "20px",
     opacity: 0.95,
-    wordBreak: "break-word",
   },
 
   section: {
-    padding: "80px 20px",
+    padding: "60px 15px",
   },
 
   container: {
@@ -196,20 +222,19 @@ const styles = {
   },
 
   sectionHeading: {
-    marginBottom: "30px",
+    marginBottom: "25px",
     fontWeight: "700",
-    wordBreak: "break-word",
   },
 
   text: {
     lineHeight: "1.8",
-    marginBottom: "20px",
-    color: "#444",
-    wordBreak: "break-word",
+    marginBottom: "15px",
+    color: "#475569",
+    fontSize: "0.95rem",
   },
 
   mvvSection: {
-    padding: "80px 20px",
+    padding: "60px 15px",
     background:
       "linear-gradient(180deg, #ffffff, #f0f6ff)",
   },
@@ -221,42 +246,41 @@ const styles = {
   },
 
   card: {
-    background: "rgba(255,255,255,0.85)",
-    backdropFilter: "blur(12px)",
+    background: "rgba(255,255,255,0.7)",
+    backdropFilter: "blur(16px)",
     borderRadius: "20px",
-    boxShadow: "0 20px 50px rgba(0,0,0,0.08)",
-    transition: "0.3s ease",
-    overflow: "hidden",
-    wordBreak: "break-word",
+    boxShadow: "0 15px 40px rgba(0,0,0,0.08)",
+    transition: "all 0.3s ease",
+    border: "1px solid rgba(255,255,255,0.4)",
   },
 
   cardTitle: {
-    marginBottom: "15px",
-    fontSize: "20px",
+    marginBottom: "12px",
+    fontSize: "1.1rem",
+    fontWeight: "700",
   },
 
   list: {
-    paddingLeft: "20px",
-    lineHeight: "1.8",
+    paddingLeft: "18px",
+    lineHeight: "1.7",
+    fontSize: "0.9rem",
   },
 
   cta: {
     textAlign: "center",
     background:
-      "linear-gradient(135deg, #0d6efd, #6610f2)",
+      "linear-gradient(135deg, #2563eb, #1e3a8a)",
     color: "#fff",
   },
 
   ctaBtn: {
     display: "inline-block",
-    marginTop: "25px",
-    padding: "14px 35px",
+    marginTop: "20px",
     background: "#fff",
-    color: "#0d6efd",
-    borderRadius: "50px",
+    color: "#2563eb",
+    borderRadius: "40px",
     textDecoration: "none",
     fontWeight: "600",
-    boxShadow: "0 10px 30px rgba(0,0,0,0.2)",
   },
 };
 

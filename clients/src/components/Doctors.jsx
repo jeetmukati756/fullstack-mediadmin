@@ -158,12 +158,22 @@ const Doctors = () => {
         >
           {doctors.map((doc, index) => (
             <div
-              key={index}
-              style={{
-                ...styles.card,
-                padding: dynamicPadding,
-              }}
-            >
+  key={index}
+  style={{
+    ...styles.card,
+    padding: dynamicPadding,
+  }}
+  onMouseEnter={(e) => {
+    e.currentTarget.style.transform = "translateY(-10px) scale(1.02)";
+    e.currentTarget.style.boxShadow =
+      "0 20px 50px rgba(37,99,235,0.25)";
+  }}
+  onMouseLeave={(e) => {
+    e.currentTarget.style.transform = "none";
+    e.currentTarget.style.boxShadow =
+      "0 10px 30px rgba(0,0,0,0.08)";
+  }}
+>
               <h3 style={styles.name}>{doc.name}</h3>
               <p style={styles.degree}>{doc.degree}</p>
               <p style={styles.desc}>{doc.desc}</p>
@@ -177,30 +187,31 @@ const Doctors = () => {
 };
 
 const styles = {
-
   wrapper: {
     fontFamily: "Poppins, sans-serif",
-    background: "#f4f8ff",
+    background: "linear-gradient(135deg, #eef2ff, #f8fafc)",
     overflowX: "hidden",
   },
 
   hero: {
     textAlign: "center",
-    background: "linear-gradient(135deg, #0d6efd, #4dabf7)",
+    background:
+      "linear-gradient(135deg, #1e3a8a, #2563eb, #3b82f6)",
     color: "#fff",
     wordBreak: "break-word",
+    position: "relative",
+    overflow: "hidden",
   },
 
   heroTitle: {
-    fontWeight: "700",
+    fontWeight: "800",
     lineHeight: "1.2",
-    wordBreak: "break-word",
+    letterSpacing: "0.5px",
   },
 
   heroSubtitle: {
     marginTop: "15px",
     opacity: 0.9,
-    wordBreak: "break-word",
   },
 
   section: {
@@ -215,36 +226,35 @@ const styles = {
   },
 
   card: {
-    background: "rgba(255,255,255,0.9)",
-    backdropFilter: "blur(10px)",
-    borderRadius: "20px",
-    boxShadow: "0 15px 40px rgba(0,0,0,0.08)",
-    transition: "0.3s ease",
+    background: "rgba(255,255,255,0.7)",
+    backdropFilter: "blur(16px)",
+    borderRadius: "22px",
+    boxShadow: "0 10px 30px rgba(0,0,0,0.08)",
+    transition: "all 0.35s ease",
     overflow: "hidden",
-    wordBreak: "break-word",
+    cursor: "pointer",
+    border: "1px solid rgba(255,255,255,0.4)",
   },
 
   name: {
-    fontSize: "1.1rem",
-    fontWeight: "600",
-    marginBottom: "10px",
+    fontSize: "1.2rem",
+    fontWeight: "700",
+    marginBottom: "8px",
+    color: "#0f172a",
   },
 
   degree: {
-    fontSize: "0.9rem",
-    color: "#0d6efd",
-    marginBottom: "15px",
-    fontWeight: "500",
-    wordBreak: "break-word",
+    fontSize: "0.85rem",
+    color: "#2563eb",
+    marginBottom: "12px",
+    fontWeight: "600",
   },
 
   desc: {
     fontSize: "0.9rem",
-    color: "#555",
+    color: "#475569",
     lineHeight: "1.6",
-    wordBreak: "break-word",
   }
-
 };
 
 export default Doctors;

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Helmet } from "react-helmet-async";
+
 function Features() {
   const [width, setWidth] = useState(window.innerWidth);
 
@@ -39,66 +40,64 @@ function Features() {
   return (
     <>
       <style>{`
-        * {
-          box-sizing: border-box;
-        }
+        * { box-sizing: border-box; }
 
         .features-page {
           min-height: 100vh;
-          background: linear-gradient(135deg, #f0f9ff, #e0f2fe);
+          background: linear-gradient(135deg, #eef2ff, #f8fafc);
           padding: 60px 15px;
-          font-family: 'Segoe UI', sans-serif;
+          font-family: 'Poppins', sans-serif;
           overflow-x: hidden;
         }
 
         .heading {
           text-align: center;
-          font-size: 32px;
-          font-weight: 700;
+          font-size: 34px;
+          font-weight: 800;
           margin-bottom: 50px;
           color: #0f172a;
-          word-break: break-word;
         }
 
         .grid {
           display: grid;
-          gap: 25px;
+          gap: 30px;
           max-width: 1200px;
           margin: auto;
         }
 
         @media (min-width: 600px) {
-          .grid {
-            grid-template-columns: repeat(2, 1fr);
-          }
+          .grid { grid-template-columns: repeat(2, 1fr); }
         }
 
         @media (min-width: 992px) {
-          .grid {
-            grid-template-columns: repeat(3, 1fr);
-          }
+          .grid { grid-template-columns: repeat(3, 1fr); }
         }
 
         .card {
-          background: rgba(255, 255, 255, 0.7);
-          backdrop-filter: blur(15px);
-          border-radius: 20px;
+          background: rgba(255,255,255,0.7);
+          backdrop-filter: blur(16px);
+          border-radius: 22px;
           text-align: center;
-          transition: 0.4s ease;
+          transition: all 0.35s ease;
           border: 1px solid rgba(255,255,255,0.4);
-          box-shadow: 0 15px 30px rgba(0,0,0,0.05);
-          word-break: break-word;
+          box-shadow: 0 15px 40px rgba(0,0,0,0.08);
+          cursor: pointer;
           overflow: hidden;
         }
 
+        .card:hover {
+          transform: translateY(-10px) scale(1.03);
+          box-shadow: 0 25px 60px rgba(37,99,235,0.25);
+        }
+
         .icon {
-          font-size: 36px;
+          font-size: 40px;
           margin-bottom: 15px;
         }
 
         .title {
           font-size: 16px;
-          font-weight: 600;
+          font-weight: 700;
           margin-bottom: 10px;
           color: #1e293b;
         }
@@ -108,20 +107,30 @@ function Features() {
           color: #475569;
           line-height: 1.6;
         }
+
+        @media (max-width: 272px) {
+          .title { font-size: 13px; }
+          .desc { font-size: 12px; }
+          .icon { font-size: 28px; }
+        }
+          @media (max-width: 195px) {
+  .heading {
+    font-size: 25px;
+    line-height: 1.3;
+    padding: 0 5px;
+  }
+}
       `}</style>
 
       <div className="features-page">
         <Helmet>
-  <title>Hospital Services & Facilities | Advanced Medical Care</title>
-  <meta 
-    name="description" 
-    content="Explore our hospital services including gynecology, orthopedics, ICU, emergency care, physiotherapy, and advanced diagnostics." 
-  />
-  <meta 
-    name="keywords" 
-    content="hospital services, ICU, emergency care, gynecology, orthopedics, physiotherapy, diagnostics, OPD services" 
-  />
-</Helmet>
+          <title>Hospital Services & Facilities | Advanced Medical Care</title>
+          <meta 
+            name="description" 
+            content="Explore our hospital services including gynecology, orthopedics, ICU, emergency care, physiotherapy, and advanced diagnostics." 
+          />
+        </Helmet>
+
         <h1 className="heading">Hospital Services & Facilities</h1>
 
         <div className="grid">
