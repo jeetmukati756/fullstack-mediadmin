@@ -416,6 +416,9 @@ if (searchKey === "fullName") {
 });
 app.delete("/api/attendance/all", authenticateToken, async (req,res)=>{
   const { from, to } = req.body;
+  if (!from || !to || new Date(from) > new Date(to)) {
+  return res.status(400).json({ message: "Invalid date range" });
+}
 if (!from || !to) {
   return res.status(400).json({ message: "Date range required" });
 }
@@ -1218,7 +1221,9 @@ app.get("/api/attendance/:date", authenticateToken, async (req,res)=>{
   try{
 
     const result = await pool.query(
-      "SELECT user_id,status FROM attendance WHERE date=$1",
+      `SELECT user_id, morning, afternoon, night, status 
+FROM attendance 
+WHERE date=$1`,
       [date]
     )
 
@@ -1283,11 +1288,22 @@ if (!Array.isArray(records) || records.length === 0) {
 await Promise.all(
   records.map((r) =>
     pool.query(
-      `INSERT INTO attendance(user_id,date,status)
-VALUES($1,$2,$3)
-ON CONFLICT (user_id, date)
-DO UPDATE SET status = EXCLUDED.status`,
-      [r.user_id, date, r.status]
+      `INSERT INTO attendance(user_id,date,morning,afternoon,night,status)
+       VALUES($1,$2,$3,$4,$5,$6)
+       ON CONFLICT (user_id, date)
+       DO UPDATE SET 
+         morning = EXCLUDED.morning,
+         afternoon = EXCLUDED.afternoon,
+         night = EXCLUDED.night,
+         status = EXCLUDED.status`,
+      [
+        r.user_id,
+        date,
+        r.morning,
+        r.afternoon,
+        r.night,
+        r.status
+      ]
     )
   )
 );

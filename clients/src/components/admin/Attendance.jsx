@@ -44,9 +44,14 @@ const [loading, setLoading] = useState(false);
 
     let updated = {};
 
-    staffUsers.forEach(u => {
-      updated[u.id] = "not_marked";
-    });
+staffUsers.forEach(u => {
+  updated[u.id] = attendance[u.id] || {
+    morning: false,
+    afternoon: false,
+    night: false,
+    status: "not_marked"
+  };
+});
 
     if (Array.isArray(data) && data.length > 0) {
       setIsRecorded(true);
@@ -57,8 +62,13 @@ const [loading, setLoading] = useState(false);
     }
 
     data.forEach(r => {
-      updated[r.user_id] = r.status;
-    });
+  updated[r.user_id] = {
+    morning: r.morning || false,
+    afternoon: r.afternoon || false,
+    night: r.night || false,
+    status: r.status || "not_marked"
+  };
+});
 
     setAttendance(updated);
 
@@ -75,11 +85,29 @@ const [loading, setLoading] = useState(false);
     if (!attendanceDate) return alert("Select date first");
 
     const records = staffUsers
-  .filter(u => attendance[u.id] && attendance[u.id] !== "not_marked")
-  .map(u => ({
-    user_id: u.id,
-    status: attendance[u.id]
-  }));
+  .filter(u => attendance[u.id])
+  .map(u => {
+    const user = attendance[u.id];
+
+    let status = user.status;
+
+    // ✅ auto status logic
+    if (!status) {
+      if (user.morning || user.afternoon || user.night) {
+        status = "present";
+      } else {
+        status = "not_marked";
+      }
+    }
+
+    return {
+      user_id: u.id,
+      morning: user.morning || false,
+      afternoon: user.afternoon || false,
+      night: user.night || false,
+      status
+    };
+  });
 if (records.length === 0) {
     return alert("At least one attendance mark karo");
   }
@@ -121,9 +149,6 @@ if (records.length === 0) {
   );
 }, [search, searchKey, staffUsers]);
 
-useEffect(() => {
-  setFilteredUsers(staffUsers);
-}, [staffUsers]);
 
   // 🔥 RUN WHEN DATE OR USERS CHANGE
   useEffect(() => {
@@ -225,39 +250,103 @@ useEffect(() => {
   {u.email} | {u.phone}
 </div>
             <div>
-              <label>
-  <input
-    type="radio"
-    checked={attendance[u.id] === "present"}
-    onChange={() =>
-      setAttendance(prev => ({ ...prev, [u.id]: "present" }))
-    }
-  />
-  Present
-</label>
+  {/* MORNING */}
+  <label>
+    <input
+      type="checkbox"
+      checked={attendance[u.id]?.morning || false}
+      onChange={(e) => {
+        setAttendance(prev => ({
+          ...prev,
+          [u.id]: {
+            ...prev[u.id],
+            morning: e.target.checked,
+            status: null
+          }
+        }));
+      }}
+    />
+    Morning
+  </label>
 
-<label style={{ marginLeft: "10px" }}>
-  <input
-    type="radio"
-    checked={attendance[u.id] === "absent"}
-    onChange={() =>
-      setAttendance(prev => ({ ...prev, [u.id]: "absent" }))
-    }
-  />
-  Absent
-</label>
+  {/* AFTERNOON */}
+  <label style={{ marginLeft: "10px" }}>
+    <input
+      type="checkbox"
+      checked={attendance[u.id]?.afternoon || false}
+      onChange={(e) => {
+        setAttendance(prev => ({
+          ...prev,
+          [u.id]: {
+            ...prev[u.id],
+            afternoon: e.target.checked,
+            status: null
+          }
+        }));
+      }}
+    />
+    Afternoon
+  </label>
 
-<label style={{ marginLeft: "10px" }}>
-  <input
-    type="radio"
-    checked={attendance[u.id] === "not_marked"}
-    onChange={() =>
-      setAttendance(prev => ({ ...prev, [u.id]: "not_marked" }))
-    }
-  />
-  Not Marked
-</label>
-            </div>
+  {/* NIGHT */}
+  <label style={{ marginLeft: "10px" }}>
+    <input
+      type="checkbox"
+      checked={attendance[u.id]?.night || false}
+      onChange={(e) => {
+        setAttendance(prev => ({
+          ...prev,
+          [u.id]: {
+            ...prev[u.id],
+            night: e.target.checked,
+            status: null
+          }
+        }));
+      }}
+    />
+    Night
+  </label>
+
+  {/* ABSENT */}
+  <label style={{ marginLeft: "10px" }}>
+    <input
+      type="checkbox"
+      checked={attendance[u.id]?.status === "absent"}
+      onChange={() => {
+        setAttendance(prev => ({
+          ...prev,
+          [u.id]: {
+            morning: false,
+            afternoon: false,
+            night: false,
+            status: "absent"
+          }
+        }));
+      }}
+    />
+    Absent
+  </label>
+
+  {/* NOT MARKED */}
+  <label style={{ marginLeft: "10px" }}>
+    <input
+      type="checkbox"
+      checked={attendance[u.id]?.status === "not_marked"}
+      onChange={() => {
+        setAttendance(prev => ({
+          ...prev,
+          [u.id]: {
+            morning: false,
+            afternoon: false,
+            night: false,
+            status: "not_marked"
+          }
+        }));
+      }}
+    />
+    Not Marked
+  </label>
+</div>
           </div>
         ))}
       </div>
