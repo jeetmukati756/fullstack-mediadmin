@@ -35,6 +35,7 @@ if (!SECRET_KEY) {
 }
 const { v2: cloudinary } = require("cloudinary");
 const { CloudinaryStorage } = require("multer-storage-cloudinary");
+const { ipKeyGenerator } = require("express-rate-limit");
 
 cloudinary.config({
   cloud_name: process.env.CLOUD_NAME,
@@ -270,27 +271,26 @@ app.get("/api/all-attendance-stats", authenticateToken, async (req, res) => {
     `, [from, to]);
 
     const data = result.rows.map(r => {
-      const start = new Date(from);
-      const end = new Date(to);
+  const start = new Date(from);
+  const end = new Date(to);
 
-      start.setHours(0,0,0,0);
-      end.setHours(0,0,0,0);
+  start.setHours(0,0,0,0);
+  end.setHours(0,0,0,0);
 
-      const totalDays =
-        Math.floor((end - start) / (1000 * 60 * 60 * 24)) + 1;
+  const totalDays =
+    Math.floor((end - start) / (1000 * 60 * 60 * 24)) + 1;
 
-      const totalMarked =
-        r.morning + r.afternoon + r.night + r.absent;
+  const markedDays = r.absent + r.morning + r.afternoon + r.night;
 
-      return {
-        name: r.name,
-        morning: parseInt(r.morning),
-        afternoon: parseInt(r.afternoon),
-        night: parseInt(r.night),
-        absent: parseInt(r.absent),
-        notMarked: totalDays - (r.absent + (r.morning > 0 || r.afternoon > 0 || r.night > 0 ? (r.morning + r.afternoon + r.night > 0 ? r.morning + r.afternoon + r.night : 0) : 0))
-      };
-    });
+  return {
+    name: r.name,
+    morning: parseInt(r.morning),
+    afternoon: parseInt(r.afternoon),
+    night: parseInt(r.night),
+    absent: parseInt(r.absent),
+    notMarked: totalDays - markedDays
+  };
+});
 
     res.json(data);
 
@@ -696,7 +696,7 @@ const resetLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
   max: 5,
   keyGenerator: (req) => {
-    return req.body.email + "_" + req.ip;
+    return req.body.email + "_" + ipKeyGenerator(req);
   },
 });
 app.post("/api/reset-password", resetLimiter, async (req, res) => {

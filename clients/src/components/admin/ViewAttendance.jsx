@@ -54,7 +54,7 @@ const downloadExcel = () => {
   if (mode === "user") {
     excelData = data.map((d) => ({
       Date: new Date(d.date).toLocaleDateString("en-GB"),
-      Status: d.status,
+      Status: `${d.status} (M:${d.morning ? "1":"0"} A:${d.afternoon ? "1":"0"} N:${d.night ? "1":"0"})`,
     }));
 
     // summary add
