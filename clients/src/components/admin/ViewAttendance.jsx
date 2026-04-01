@@ -10,55 +10,67 @@ export default function ViewAttendance() {
   const [value, setValue] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-  const [data, setData] = useState([]);
-  const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  const fetchUserAttendance = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch(
-        `${API}/api/user-attendance?searchKey=${searchKey}&value=${value}&from=${from}&to=${to}`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      const result = await res.json();
-      setData(result.records || []);
-      setSummary(result.summary || null);
-    } catch {
-      alert("Error fetching data");
-    }
-    setLoading(false);
-  };
+
+  // USER MODE
+const [userFrom, setUserFrom] = useState("");
+const [userTo, setUserTo] = useState("");
+const [userData, setUserData] = useState([]);
+const [userSummary, setUserSummary] = useState(null);
+
+// ALL MODE
+const [allFrom, setAllFrom] = useState("");
+const [allTo, setAllTo] = useState("");
+const [allData, setAllData] = useState([]);
+
+const fetchUserAttendance = async () => {
+  setLoading(true);
+  try {
+    const res = await fetch(
+      `${API}/api/user-attendance?searchKey=${searchKey}&value=${value}&from=${userFrom}&to=${userTo}`,
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+    const result = await res.json();
+    setUserData(result.records || []);
+    setUserSummary(result.summary || null);
+  } catch {
+    alert("Error fetching data");
+  }
+  setLoading(false);
+};
 
   const fetchAllStats = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch(
-        `${API}/api/all-attendance-stats?from=${from}&to=${to}`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      const result = await res.json();
-      setData(result);
-    } catch {
-      alert("Error fetching stats");
-    }
-    setLoading(false);
-  };
-const downloadExcel = () => {
-  if (data.length === 0) {
-    return alert("No data to export");
+  setLoading(true);
+  try {
+    const res = await fetch(
+      `${API}/api/all-attendance-stats?from=${allFrom}&to=${allTo}`,
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+    const result = await res.json();
+    setAllData(result);
+  } catch {
+    alert("Error fetching stats");
   }
+  setLoading(false);
+};
+const downloadExcel = () => {
+  const currentData = mode === "user" ? userData : allData;
+
+if (currentData.length === 0) {
+  return alert("No data to export");
+}
 
   let excelData = [];
 
   if (mode === "user") {
-    excelData = data.map((d) => ({
+  excelData = userData.map((d) => ({
       Date: new Date(d.date).toLocaleDateString("en-GB"),
       Status: `${d.status} (M:${d.morning ? "1":"0"} A:${d.afternoon ? "1":"0"} N:${d.night ? "1":"0"})`,
     }));
 
     // summary add
-    if (summary) {
+    if (userSummary) {
       excelData.push({});
       excelData.push({
         Date: "Summary",
@@ -66,20 +78,20 @@ const downloadExcel = () => {
       });
       excelData.push({
         Date: "Present",
-        Status: summary.present,
+        Status: userSummary.present,
       });
       excelData.push({
         Date: "Absent",
-        Status: summary.absent,
+        Status: userSummary.absent,
       });
       excelData.push({
         Date: "Not Recorded",
-        Status: summary.notRecorded,
+        Status: userSummary.notRecorded,
       });
     }
 
   } else {
-    excelData = data.map((u) => ({
+  excelData = allData.map((u) => ({
       Name: u.name,
       Present: u.present,
       Absent: u.absent,
@@ -100,20 +112,26 @@ const downloadExcel = () => {
     type: "application/octet-stream",
   });
 
-  const fileName = `attendance_${from}_to_${to}.xlsx`;
+  const fileName = mode === "user"
+  ? `attendance_${userFrom}_to_${userTo}.xlsx`
+  : `attendance_${allFrom}_to_${allTo}.xlsx`;
   saveAs(file, fileName);
 };
   const handleSearch = () => {
-    if (!from || !to) return alert("Select date range");
-    if (mode === "user" && !value) return alert("Enter search value");
-
-    mode === "user" ? fetchUserAttendance() : fetchAllStats();
-  };
+  if (mode === "user") {
+    if (!userFrom || !userTo) return alert("Select date range");
+    if (!value) return alert("Enter search value");
+    fetchUserAttendance();
+  } else {
+    if (!allFrom || !allTo) return alert("Select date range");
+    fetchAllStats();
+  }
+};
 
  
 
   const deleteAllAttendance = async () => {
-    if (!from || !to) return alert("Select date range");
+    if (!allFrom || !allTo) return alert("Select date range");
     if (!window.confirm("⚠️ Delete ALL attendance within this date?")) return;
 
     await fetch(`${API}/api/attendance/all`, {
@@ -122,7 +140,7 @@ const downloadExcel = () => {
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({ from, to }),
+      body: JSON.stringify({ from: allFrom, to: allTo }),
     });
 
     alert("Deleted all");
@@ -274,31 +292,39 @@ const downloadExcel = () => {
 
         {/* FILTERS */}
        <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginBottom: "20px" }}>
-  {mode === "user" && (
-    <>
-      <select
-        className="search-box"
-        value={searchKey}
-        onChange={(e) => setSearchKey(e.target.value)}
-      >
-        <option value="email">Email</option>
-        <option value="phone">Phone</option>
-        <option value="firstName">First Name</option>
-        <option value="lastName">Last Name</option>
-        <option value="fullName">Full Name</option>
-      </select>
+  
 
-      <input
-        className="search-box"
-        placeholder="Search..."
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-      />
-    </>
-  )}
-
-  <input type="date" className="search-box" value={from} onChange={(e) => setFrom(e.target.value)} />
-  <input type="date" className="search-box" value={to} onChange={(e) => setTo(e.target.value)} />
+  {mode === "user" ? (
+  <>
+    <input
+      type="date"
+      className="search-box"
+      value={userFrom}
+      onChange={(e) => setUserFrom(e.target.value)}
+    />
+    <input
+      type="date"
+      className="search-box"
+      value={userTo}
+      onChange={(e) => setUserTo(e.target.value)}
+    />
+  </>
+) : (
+  <>
+    <input
+      type="date"
+      className="search-box"
+      value={allFrom}
+      onChange={(e) => setAllFrom(e.target.value)}
+    />
+    <input
+      type="date"
+      className="search-box"
+      value={allTo}
+      onChange={(e) => setAllTo(e.target.value)}
+    />
+  </>
+)}
 </div>
 
         {/* ACTIONS */}
@@ -321,7 +347,7 @@ const downloadExcel = () => {
         {/* RESULT */}
         {loading ? (
           <div className="empty">Loading...</div>
-        ) : data.length === 0 ? (
+        ) : (mode === "user" ? userData : allData).length === 0 ? (
           <div className="empty">No data found</div>
         ) : (
           <div
@@ -333,8 +359,7 @@ const downloadExcel = () => {
     padding: "10px"
   }}
 >
-  {mode === "user" &&
-    data.map((d, i) => {
+  {mode === "user" && userData.map((d, i) => {
       const formattedDate = new Date(d.date).toLocaleDateString("en-GB", {
         day: "2-digit",
         month: "short",
@@ -380,8 +405,7 @@ const downloadExcel = () => {
       );
     })}
 
-  {mode === "all" &&
-  data.map((u, i) => (
+{mode === "all" && allData.map((u, i) => (
     <div
       key={i}
       style={{
@@ -403,14 +427,13 @@ const downloadExcel = () => {
 </div>
         )}
 
-        {/* SUMMARY */}
-        {mode === "user" && summary && (
-          <div className="summary">
-            <div className="green">Present: {summary.present}</div>
-            <div className="red">Absent: {summary.absent}</div>
-            <div className="yellow">Not Recorded: {summary.notRecorded}</div>
-          </div>
-        )}
+        {mode === "user" && userSummary &&  (
+  <div className="summary">
+    <div className="green">Present: {userSummary.present}</div>
+    <div className="red">Absent: {userSummary.absent}</div>
+    <div className="yellow">Not Recorded: {userSummary.notRecorded}</div>
+  </div>
+)}
       </div>
     </>
   );
