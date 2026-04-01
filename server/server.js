@@ -204,10 +204,19 @@ user = await pool.query(
     const userId = user.rows[0].id;
 
     const result = await pool.query(
-  `SELECT date, status, morning, afternoon, night 
-   FROM attendance 
-   WHERE user_id=$1 AND date BETWEEN $2 AND $3
-   ORDER BY date ASC`,
+  `SELECT 
+  d::date as date,
+  COALESCE(a.status, 'not_marked') as status,
+  COALESCE(a.morning, false) as morning,
+  COALESCE(a.afternoon, false) as afternoon,
+  COALESCE(a.night, false) as night
+
+FROM generate_series($2::date, $3::date, interval '1 day') d
+
+LEFT JOIN attendance a
+ON a.date = d AND a.user_id = $1
+
+ORDER BY d ASC;`,
   [userId, from, to]
 );
 
