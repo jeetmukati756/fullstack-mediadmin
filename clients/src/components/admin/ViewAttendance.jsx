@@ -8,8 +8,6 @@ export default function ViewAttendance() {
   const [mode, setMode] = useState("user");
   const [searchKey, setSearchKey] = useState("email");
   const [value, setValue] = useState("");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
   const [loading, setLoading] = useState(false);
 
 
@@ -292,39 +290,68 @@ if (currentData.length === 0) {
 
         {/* FILTERS */}
        <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginBottom: "20px" }}>
-  
 
+  {mode === "user" && (
+    <>
+      <select
+        className="search-box"
+        value={searchKey}
+        onChange={(e) => setSearchKey(e.target.value)}
+      >
+        <option value="email">Email</option>
+        <option value="phone">Phone</option>
+        <option value="firstName">First Name</option>
+        <option value="lastName">Last Name</option>
+        <option value="fullName">Full Name</option>
+      </select>
+
+      <input
+        type="text"
+        placeholder={
+  searchKey === "fullName"
+    ? "Enter full name (e.g. John Doe)"
+    : `Enter ${searchKey}`
+}
+        className="search-box"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+      />
+    </>
+  )}
+
+  {/* Date inputs */}
   {mode === "user" ? (
-  <>
-    <input
-      type="date"
-      className="search-box"
-      value={userFrom}
-      onChange={(e) => setUserFrom(e.target.value)}
-    />
-    <input
-      type="date"
-      className="search-box"
-      value={userTo}
-      onChange={(e) => setUserTo(e.target.value)}
-    />
-  </>
-) : (
-  <>
-    <input
-      type="date"
-      className="search-box"
-      value={allFrom}
-      onChange={(e) => setAllFrom(e.target.value)}
-    />
-    <input
-      type="date"
-      className="search-box"
-      value={allTo}
-      onChange={(e) => setAllTo(e.target.value)}
-    />
-  </>
-)}
+    <>
+      <input
+        type="date"
+        className="search-box"
+        value={userFrom}
+        onChange={(e) => setUserFrom(e.target.value)}
+      />
+      <input
+        type="date"
+        className="search-box"
+        value={userTo}
+        onChange={(e) => setUserTo(e.target.value)}
+      />
+    </>
+  ) : (
+    <>
+      <input
+        type="date"
+        className="search-box"
+        value={allFrom}
+        onChange={(e) => setAllFrom(e.target.value)}
+      />
+      <input
+        type="date"
+        className="search-box"
+        value={allTo}
+        onChange={(e) => setAllTo(e.target.value)}
+      />
+    </>
+  )}
+
 </div>
 
         {/* ACTIONS */}
