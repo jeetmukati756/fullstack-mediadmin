@@ -354,9 +354,9 @@ const downloadExcel = () => {
           <span>{formattedDate}</span>
 
           <div style={{ display: "flex", gap: "10px", fontSize: "13px" }}>
-  <span>🌅 M: {d.morning ? "✔️" : "❌"}</span>
-  <span>🌇 A: {d.afternoon ? "✔️" : "❌"}</span>
-  <span>🌙 N: {d.night ? "✔️" : "❌"}</span>
+  <span>M: {d.morning ? "✔️" : " "}</span>
+  <span>A: {d.afternoon ? "✔️" : " "}</span>
+  <span>N: {d.night ? "✔️" : " "}</span>
 
   <span
     style={{
@@ -389,11 +389,11 @@ const downloadExcel = () => {
       <b>{u.name}</b>
 
       <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginTop: "5px" }}>
-        <span>🌅 Morning: {u.morning}</span>
-        <span>🌇 Afternoon: {u.afternoon}</span>
-        <span>🌙 Night: {u.night}</span>
-        <span style={{ color: "red" }}>❌ Absent: {u.absent}</span>
-        <span style={{ color: "orange" }}>⚠️ Not Marked: {u.notMarked}</span>
+        <span>Mor: {u.morning}</span>
+        <span>Aft: {u.afternoon}</span>
+        <span>Nyt: {u.night}</span>
+        <span style={{ color: "red" }}>Abs: {u.absent}</span>
+        <span style={{ color: "orange" }}>Not Marked: {u.notMarked}</span>
       </div>
     </div>
   ))}
