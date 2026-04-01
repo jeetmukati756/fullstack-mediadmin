@@ -363,6 +363,18 @@ const downloadExcel = () => {
     </>
   )}
 
+  {d.status === "absent" && (
+    <span style={{ color: "#dc2626", fontWeight: "600" }}>
+      Absent
+    </span>
+  )}
+
+  {d.status === "not_marked" && (
+    <span style={{ color: "#eab308", fontWeight: "600" }}>
+      Not Marked
+    </span>
+  )}
+
 </div>
         </div>
       );
