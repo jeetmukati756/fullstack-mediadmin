@@ -203,11 +203,12 @@ user = await pool.query(
     const userId = user.rows[0].id;
 
     const result = await pool.query(
-      `SELECT date,status FROM attendance 
-       WHERE user_id=$1 AND date BETWEEN $2 AND $3
-       ORDER BY date ASC`,
-      [userId, from, to]
-    );
+  `SELECT date, status, morning, afternoon, night 
+   FROM attendance 
+   WHERE user_id=$1 AND date BETWEEN $2 AND $3
+   ORDER BY date ASC`,
+  [userId, from, to]
+);
 
     const records = result.rows;
 
