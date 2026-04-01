@@ -419,9 +419,6 @@ app.delete("/api/attendance/all", authenticateToken, async (req,res)=>{
   if (!from || !to || new Date(from) > new Date(to)) {
   return res.status(400).json({ message: "Invalid date range" });
 }
-if (!from || !to) {
-  return res.status(400).json({ message: "Date range required" });
-}
   if(req.user.role !== "admin"){
     return res.status(403).json({message:"Admin only"})
   }
@@ -1276,14 +1273,7 @@ if (!Array.isArray(records) || records.length === 0) {
 
   try{
 
-    for (const r of records) {
-  if (!r.user_id || !r.status) {
-    return res.status(400).json({
-      message: "Invalid attendance data",
-      badRecord: r
-    });
-  }
-}
+    
 
 await Promise.all(
   records.map((r) =>

@@ -85,7 +85,22 @@ staffUsers.forEach(u => {
     if (!attendanceDate) return alert("Select date first");
 
     const records = staffUsers
-  .filter(u => attendance[u.id])
+  .filter(u => {
+  const user = attendance[u.id];
+  if (!user) return false;
+
+  // ❌ skip not marked users
+  if (
+    !user.morning &&
+    !user.afternoon &&
+    !user.night &&
+    user.status !== "absent"
+  ) {
+    return false;
+  }
+
+  return true;
+})
   .map(u => {
     const user = attendance[u.id];
 
@@ -261,7 +276,7 @@ if (records.length === 0) {
           [u.id]: {
             ...prev[u.id],
             morning: e.target.checked,
-            status: null
+            status: "present"
           }
         }));
       }}
@@ -280,7 +295,7 @@ if (records.length === 0) {
           [u.id]: {
             ...prev[u.id],
             afternoon: e.target.checked,
-            status: null
+            status: "present"
           }
         }));
       }}
