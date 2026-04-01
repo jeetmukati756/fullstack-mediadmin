@@ -793,8 +793,8 @@ if (!isMatch) {
   return res.status(401).json({ message: "Invalid credentials" });
 }
 
-if(user.role === "admin" && user.email !== "jeetmukati756@gmail.com"){
-return res.status(403).json({message:"Invalid admin account"})
+if (user.role !== "admin") {
+  return res.status(403).json({ message: "Admin only" });
 }
 
 
@@ -1288,7 +1288,7 @@ await Promise.all(
     pool.query(
       `INSERT INTO attendance(user_id,date,status)
        VALUES($1,$2,$3)
-       ON CONFLICT (user_id, date)
+       UNIQUE (user_id, date)
        DO UPDATE SET status = EXCLUDED.status`,
       [r.user_id, date, r.status]
     )
