@@ -378,20 +378,25 @@ const downloadExcel = () => {
     })}
 
   {mode === "all" &&
-    data.map((u, i) => (
-      <div
-        key={i}
-        style={{
-          padding: "10px 0",
-          borderBottom: "1px solid #eee"
-        }}
-      >
-        <b>{u.name}</b>
-        <div>P: {u.present}</div>
-        <div>A: {u.absent}</div>
-        <div>N: {u.notRecorded}</div>
+  data.map((u, i) => (
+    <div
+      key={i}
+      style={{
+        padding: "10px 0",
+        borderBottom: "1px solid #eee"
+      }}
+    >
+      <b>{u.name}</b>
+
+      <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginTop: "5px" }}>
+        <span>🌅 Morning: {u.morning}</span>
+        <span>🌇 Afternoon: {u.afternoon}</span>
+        <span>🌙 Night: {u.night}</span>
+        <span style={{ color: "red" }}>❌ Absent: {u.absent}</span>
+        <span style={{ color: "orange" }}>⚠️ Not Marked: {u.notMarked}</span>
       </div>
-    ))}
+    </div>
+  ))}
 </div>
         )}
 

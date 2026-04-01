@@ -106,14 +106,13 @@ staffUsers.forEach(u => {
 
     let status = user.status;
 
-    // ✅ auto status logic
     if (!status) {
-      if (user.morning || user.afternoon || user.night) {
-        status = "present";
-      } else {
-        status = "not_marked";
-      }
-    }
+  if (user.morning || user.afternoon || user.night) {
+    status = "present";
+  } else {
+    status = "not_marked";
+  }
+}
 
     return {
       user_id: u.id,
@@ -314,7 +313,7 @@ if (records.length === 0) {
           [u.id]: {
             ...prev[u.id],
             night: e.target.checked,
-            status: null
+            status: "present"
           }
         }));
       }}

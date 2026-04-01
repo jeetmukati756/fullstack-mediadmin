@@ -239,52 +239,64 @@ const totalDays =
     res.status(500).json({message:"Server error"})
   }
 });
-app.get("/api/all-attendance-stats", authenticateToken, async (req,res)=>{
+app.get("/api/all-attendance-stats", authenticateToken, async (req, res) => {
   const { from, to } = req.query;
-if (!from || !to) {
-  return res.status(400).json({ message: "Date range required" });
-}
-  if(req.user.role !== "admin"){
-    return res.status(403).json({message:"Admin only"})
+
+  if (!from || !to) {
+    return res.status(400).json({ message: "Date range required" });
   }
 
-  try{
+  if (req.user.role !== "admin") {
+    return res.status(403).json({ message: "Admin only" });
+  }
+
+  try {
     const result = await pool.query(`
-  SELECT 
-    u.id,
-    u.firstname || ' ' || u.lastname AS name,
-    COUNT(CASE WHEN a.status='present' THEN 1 END)::int AS present,
-COUNT(CASE WHEN a.status='absent' THEN 1 END)::int AS absent
-  FROM users u
-  LEFT JOIN attendance a
-  ON u.id = a.user_id AND a.date BETWEEN $1 AND $2
-  WHERE u.role='staff'
-  GROUP BY u.id
-`, [from, to]);
+      SELECT 
+        u.id,
+        u.firstname || ' ' || u.lastname AS name,
 
-const data = result.rows.map(r => {
-  const start = new Date(from);
-const end = new Date(to);
+        COUNT(CASE WHEN a.morning = true THEN 1 END)::int AS morning,
+        COUNT(CASE WHEN a.afternoon = true THEN 1 END)::int AS afternoon,
+        COUNT(CASE WHEN a.night = true THEN 1 END)::int AS night,
 
-start.setHours(0,0,0,0);
-end.setHours(0,0,0,0);
+        COUNT(CASE WHEN a.status = 'absent' THEN 1 END)::int AS absent
 
-  const totalDays =
-    Math.floor((end - start) / (1000 * 60 * 60 * 24)) + 1;
+      FROM users u
+      LEFT JOIN attendance a
+      ON u.id = a.user_id AND a.date BETWEEN $1 AND $2
+      WHERE u.role = 'staff'
+      GROUP BY u.id
+    `, [from, to]);
 
-  return {
-    name: r.name,
-    present: parseInt(r.present),
-    absent: parseInt(r.absent),
-    notRecorded: totalDays - (parseInt(r.present) + parseInt(r.absent))
-  };
-});
+    const data = result.rows.map(r => {
+      const start = new Date(from);
+      const end = new Date(to);
 
-res.json(data);
+      start.setHours(0,0,0,0);
+      end.setHours(0,0,0,0);
 
-  }catch(err){
-    console.error(err)
-    res.status(500).json({message:"Server error"})
+      const totalDays =
+        Math.floor((end - start) / (1000 * 60 * 60 * 24)) + 1;
+
+      const totalMarked =
+        r.morning + r.afternoon + r.night + r.absent;
+
+      return {
+        name: r.name,
+        morning: parseInt(r.morning),
+        afternoon: parseInt(r.afternoon),
+        night: parseInt(r.night),
+        absent: parseInt(r.absent),
+        notMarked: totalDays - (r.absent + (r.morning > 0 || r.afternoon > 0 || r.night > 0 ? (r.morning + r.afternoon + r.night > 0 ? r.morning + r.afternoon + r.night : 0) : 0))
+      };
+    });
+
+    res.json(data);
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Server error" });
   }
 });
 app.get("/api/users", authenticateToken, async (req, res) => {
