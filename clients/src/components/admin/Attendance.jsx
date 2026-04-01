@@ -262,8 +262,16 @@ useEffect(() => {
         ))}
       </div>
 
-      <button style={{ marginTop: "10px" }} onClick={saveAttendance}>
-  {isRecorded ? "Update Attendance" : "Save Attendance"}
+      <button
+  style={{ marginTop: "10px" }}
+  onClick={saveAttendance}
+  disabled={loading}
+>
+  {loading
+    ? "Loading..."
+    : isRecorded
+    ? "Update Attendance"
+    : "Save Attendance"}
 </button>
     </>
   );
