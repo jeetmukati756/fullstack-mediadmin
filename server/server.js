@@ -10,7 +10,7 @@ const { Pool } = require("pg");
 const { body, validationResult } = require("express-validator");
 const helmet = require("helmet");
 const rateLimit = require("express-rate-limit");
-const SibApiV3Sdk = require("sib-api-v3-sdk");
+const { ipKeyGenerator } = rateLimit;const SibApiV3Sdk = require("sib-api-v3-sdk");
 
 const app = express();
 
@@ -35,7 +35,7 @@ if (!SECRET_KEY) {
 }
 const { v2: cloudinary } = require("cloudinary");
 const { CloudinaryStorage } = require("multer-storage-cloudinary");
-const { ipKeyGenerator } = require("express-rate-limit");
+
 
 cloudinary.config({
   cloud_name: process.env.CLOUD_NAME,
@@ -547,8 +547,6 @@ return res.json({
 });
   }
 );
-const { ipKeyGenerator } = require("express-rate-limit");
-
 const otpLimiter = rateLimit({
   windowMs: 5 * 60 * 1000,
   max: 3,
