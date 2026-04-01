@@ -353,25 +353,16 @@ const downloadExcel = () => {
         >
           <span>{formattedDate}</span>
 
-          <div style={{ display: "flex", gap: "10px", fontSize: "13px" }}>
-  <span>M: {d.morning ? "✔️" : " "}</span>
-  <span>A: {d.afternoon ? "✔️" : " "}</span>
-  <span>N: {d.night ? "✔️" : " "}</span>
+         <div style={{ display: "flex", gap: "10px", fontSize: "13px" }}>
+  
+  {d.status === "present" && (
+    <>
+      {d.morning && <span>Mor: ✔️</span>}
+      {d.afternoon && <span>Aft: ✔️</span>}
+      {d.night && <span>Nyt: ✔️</span>}
+    </>
+  )}
 
-  <span
-    style={{
-      marginLeft: "10px",
-      color:
-        d.status === "present"
-          ? "#16a34a"
-          : d.status === "absent"
-          ? "#dc2626"
-          : "#eab308",
-      fontWeight: "600"
-    }}
-  >
-    {d.status}
-  </span>
 </div>
         </div>
       );
