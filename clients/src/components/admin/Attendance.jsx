@@ -10,55 +10,65 @@ function Attendance() {
   const [search, setSearch] = useState("");
 const [searchKey, setSearchKey] = useState("firstName");
 const [filteredUsers, setFilteredUsers] = useState([]);
+const [loading, setLoading] = useState(false);
   // 🔥 FETCH STAFF
-  const fetchStaffUsers = async () => {
+ const fetchStaffUsers = async () => {
+  try {
+    setLoading(true);
+
     const res = await fetch(`${API}/api/staff-users`, {
       headers: { Authorization: `Bearer ${token}` }
     });
     const data = await res.json();
     setStaffUsers(data);
-  };
+
+  } catch (err) {
+    console.error(err);
+  } finally {
+    setLoading(false);
+  }
+};
 
   // 🔥 FETCH ATTENDANCE BY DATE
   const fetchAttendanceByDate = async (date) => {
-    if (!date) return;
+  if (!date) return;
 
-    try {
-      const res = await fetch(`${API}/api/attendance/${date}`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+  try {
+    setLoading(true);
 
-      const data = await res.json();
+    const res = await fetch(`${API}/api/attendance/${date}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
 
-      let updated = {};
+    const data = await res.json();
 
-      // default NOT MARKED
-staffUsers.forEach(u => {
-  updated[u.id] = "not_marked";
-});
+    let updated = {};
 
-   if (Array.isArray(data) && data.length > 0) {
-  setIsRecorded(true);
-} else {
-  setIsRecorded(false);
+    staffUsers.forEach(u => {
+      updated[u.id] = "not_marked";
+    });
 
-  // 👇 agar data empty hai to sab NOT MARKED hi rehne do
-  setAttendance(updated);
-  return;
-}
-
-// override with saved data
-data.forEach(r => {
-  updated[r.user_id] = r.status;
-});
-
+    if (Array.isArray(data) && data.length > 0) {
+      setIsRecorded(true);
+    } else {
+      setIsRecorded(false);
       setAttendance(updated);
-
-    } catch (err) {
-      console.error(err);
-      alert("Failed to load attendance");
+      return;
     }
-  };
+
+    data.forEach(r => {
+      updated[r.user_id] = r.status;
+    });
+
+    setAttendance(updated);
+
+  } catch (err) {
+    console.error(err);
+    alert("Failed to load attendance");
+  } finally {
+    setLoading(false);
+  }
+};
 
   // 🔥 SAVE
   const saveAttendance = async () => {
@@ -135,6 +145,11 @@ useEffect(() => {
     setIsRecorded(false);
   }}
 />
+{loading && (
+  <p style={{ color: "blue", fontWeight: "bold" }}>
+    🔄 Loading attendance...
+  </p>
+)}
 {attendanceDate && (
   <div
     style={{
