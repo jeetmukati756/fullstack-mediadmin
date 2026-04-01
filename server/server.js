@@ -1284,9 +1284,9 @@ await Promise.all(
   records.map((r) =>
     pool.query(
       `INSERT INTO attendance(user_id,date,status)
-       VALUES($1,$2,$3)
-       UNIQUE (user_id, date)
-       DO UPDATE SET status = EXCLUDED.status`,
+VALUES($1,$2,$3)
+ON CONFLICT (user_id, date)
+DO UPDATE SET status = EXCLUDED.status`,
       [r.user_id, date, r.status]
     )
   )
