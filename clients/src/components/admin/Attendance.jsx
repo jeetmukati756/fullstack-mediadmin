@@ -269,16 +269,20 @@ if (records.length === 0) {
     <input
       type="checkbox"
       checked={attendance[u.id]?.morning || false}
-      onChange={(e) => {
-        setAttendance(prev => ({
-          ...prev,
-          [u.id]: {
-            ...prev[u.id],
-            morning: e.target.checked,
-            status: "present"
-          }
-        }));
-      }}
+      onChange={() => {
+  setAttendance(prev => {
+    if (prev[u.id]?.morning) return prev; // ✅ double click ignore
+
+    return {
+      ...prev,
+      [u.id]: {
+        ...prev[u.id],
+        morning: true,
+        status: "present"
+      }
+    };
+  });
+}}
     />
     Morning
   </label>
@@ -288,16 +292,20 @@ if (records.length === 0) {
     <input
       type="checkbox"
       checked={attendance[u.id]?.afternoon || false}
-      onChange={(e) => {
-        setAttendance(prev => ({
-          ...prev,
-          [u.id]: {
-            ...prev[u.id],
-            afternoon: e.target.checked,
-            status: "present"
-          }
-        }));
-      }}
+      onChange={() => {
+  setAttendance(prev => {
+    if (prev[u.id]?.afternoon) return prev;
+
+    return {
+      ...prev,
+      [u.id]: {
+        ...prev[u.id],
+        afternoon: true,
+        status: "present"
+      }
+    };
+  });
+}}
     />
     Afternoon
   </label>
@@ -307,16 +315,20 @@ if (records.length === 0) {
     <input
       type="checkbox"
       checked={attendance[u.id]?.night || false}
-      onChange={(e) => {
-        setAttendance(prev => ({
-          ...prev,
-          [u.id]: {
-            ...prev[u.id],
-            night: e.target.checked,
-            status: "present"
-          }
-        }));
-      }}
+      onChange={() => {
+  setAttendance(prev => {
+    if (prev[u.id]?.night) return prev;
+
+    return {
+      ...prev,
+      [u.id]: {
+        ...prev[u.id],
+        night: true,
+        status: "present"
+      }
+    };
+  });
+}}
     />
     Night
   </label>
