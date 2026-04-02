@@ -102,12 +102,15 @@ excelData.push({
 
   } else {
   excelData = allData.map((u) => ({
-      Name: u.name,
-      Present: u.present,
-      Absent: u.absent,
-      "Not Recorded": u.notRecorded,
-    }));
-  }
+    Name: u.name,
+    Morning: u.morning,
+    Afternoon: u.afternoon,
+    Night: u.night,
+    Present: u.morning + u.afternoon + u.night,
+    Absent: u.absent,
+    "Not Marked": u.notMarked,
+  }));
+}
 
   const worksheet = XLSX.utils.json_to_sheet(excelData);
   const workbook = XLSX.utils.book_new();
