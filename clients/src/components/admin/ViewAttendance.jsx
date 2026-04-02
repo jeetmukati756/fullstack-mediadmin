@@ -106,7 +106,6 @@ excelData.push({
     Morning: u.morning,
     Afternoon: u.afternoon,
     Night: u.night,
-    Present: u.morning + u.afternoon + u.night,
     Absent: u.absent,
     "Not Marked": u.notMarked,
   }));
