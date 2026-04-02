@@ -275,7 +275,6 @@ app.get("/api/all-attendance-stats", authenticateToken, async (req, res) => {
         COUNT(CASE WHEN a.morning = true THEN 1 END)::int AS morning,
         COUNT(CASE WHEN a.afternoon = true THEN 1 END)::int AS afternoon,
         COUNT(CASE WHEN a.night = true THEN 1 END)::int AS night,
-
         COUNT(CASE WHEN a.status = 'absent' THEN 1 END)::int AS absent
 
       FROM users u
@@ -285,29 +284,41 @@ app.get("/api/all-attendance-stats", authenticateToken, async (req, res) => {
       GROUP BY u.id
     `, [from, to]);
 
-    const data = result.rows.map(r => {
-  const start = new Date(from);
-  const end = new Date(to);
+    const start = new Date(from);
+    const end = new Date(to);
 
-  start.setHours(0,0,0,0);
-  end.setHours(0,0,0,0);
+    start.setHours(0,0,0,0);
+    end.setHours(0,0,0,0);
 
-  const totalDays =
-    Math.floor((end - start) / (1000 * 60 * 60 * 24)) + 1;
+    const totalDays =
+      Math.floor((end - start) / (1000 * 60 * 60 * 24)) + 1;
 
-  const markedDays = r.absent + r.morning + r.afternoon + r.night;
+    const finalData = [];
 
-  return {
-    name: r.name,
-    morning: parseInt(r.morning),
-    afternoon: parseInt(r.afternoon),
-    night: parseInt(r.night),
-    absent: parseInt(r.absent),
-    notMarked: totalDays - markedDays
-  };
-});
+    for (const r of result.rows) {
 
-    res.json(data);
+      const markedDaysQuery = await pool.query(`
+        SELECT COUNT(DISTINCT date) as days
+        FROM attendance
+        WHERE user_id = $1
+        AND date BETWEEN $2 AND $3
+      `, [r.id, from, to]);
+
+      const markedDays = parseInt(markedDaysQuery.rows[0].days);
+
+      const notMarked = totalDays - markedDays;
+
+      finalData.push({
+        name: r.name,
+        morning: parseInt(r.morning),
+        afternoon: parseInt(r.afternoon),
+        night: parseInt(r.night),
+        absent: parseInt(r.absent),
+        notMarked: notMarked
+      });
+    }
+
+    res.json(finalData);
 
   } catch (err) {
     console.error(err);
