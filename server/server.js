@@ -269,19 +269,21 @@ app.get("/api/all-attendance-stats", authenticateToken, async (req, res) => {
   try {
     const result = await pool.query(`
       SELECT 
-        u.id,
-        u.firstname || ' ' || u.lastname AS name,
+  u.id,
+  u.firstname || ' ' || u.lastname AS name,
 
-        COUNT(CASE WHEN a.morning = true THEN 1 END)::int AS morning,
-        COUNT(CASE WHEN a.afternoon = true THEN 1 END)::int AS afternoon,
-        COUNT(CASE WHEN a.night = true THEN 1 END)::int AS night,
-        COUNT(CASE WHEN a.status = 'absent' THEN 1 END)::int AS absent
+  COUNT(CASE WHEN a.morning = true THEN 1 END)::int AS morning,
+  COUNT(CASE WHEN a.afternoon = true THEN 1 END)::int AS afternoon,
+  COUNT(CASE WHEN a.night = true THEN 1 END)::int AS night,
 
-      FROM users u
-      LEFT JOIN attendance a
-      ON u.id = a.user_id AND a.date BETWEEN $1 AND $2
-      WHERE u.role = 'staff'
-      GROUP BY u.id
+  COUNT(CASE WHEN a.status = 'present' THEN 1 END)::int AS present,
+  COUNT(CASE WHEN a.status = 'absent' THEN 1 END)::int AS absent
+
+FROM users u
+LEFT JOIN attendance a
+ON u.id = a.user_id AND a.date BETWEEN $1 AND $2
+WHERE u.role = 'staff'
+GROUP BY u.id
     `, [from, to]);
 
     const start = new Date(from);
@@ -309,13 +311,14 @@ app.get("/api/all-attendance-stats", authenticateToken, async (req, res) => {
       const notMarked = totalDays - markedDays;
 
       finalData.push({
-        name: r.name,
-        morning: parseInt(r.morning),
-        afternoon: parseInt(r.afternoon),
-        night: parseInt(r.night),
-        absent: parseInt(r.absent),
-        notMarked: notMarked
-      });
+  name: r.name,
+  morning: parseInt(r.morning),
+  afternoon: parseInt(r.afternoon),
+  night: parseInt(r.night),
+  present: parseInt(r.present), // ✅ ADD THIS
+  absent: parseInt(r.absent),
+  notMarked: notMarked
+});
     }
 
     res.json(finalData);

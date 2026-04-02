@@ -102,13 +102,14 @@ excelData.push({
 
   } else {
   excelData = allData.map((u) => ({
-    Name: u.name,
-    Morning: u.morning,
-    Afternoon: u.afternoon,
-    Night: u.night,
-    Absent: u.absent,
-    "Not Marked": u.notMarked,
-  }));
+  Name: u.name,
+  Morning: u.morning,
+  Afternoon: u.afternoon,
+  Night: u.night,
+  Present: u.present, // ✅ ADD
+  Absent: u.absent,
+  "Not Marked": u.notMarked,
+}));
 }
 
   const worksheet = XLSX.utils.json_to_sheet(excelData);
@@ -458,10 +459,11 @@ excelData.push({
 
       <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginTop: "5px" }}>
         <span>Mor: {u.morning}</span>
-        <span>Aft: {u.afternoon}</span>
-        <span>Nyt: {u.night}</span>
-        <span style={{ color: "red" }}>Abs: {u.absent}</span>
-        <span style={{ color: "orange" }}>Not Marked: {u.notMarked}</span>
+<span>Aft: {u.afternoon}</span>
+<span>Nyt: {u.night}</span>
+<span style={{ color: "green" }}>Pre: {u.present}</span> {/* ✅ ADD */}
+<span style={{ color: "red" }}>Abs: {u.absent}</span>
+<span style={{ color: "orange" }}>Not Marked: {u.notMarked}</span>
       </div>
     </div>
   ))}
