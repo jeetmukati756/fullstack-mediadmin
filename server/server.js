@@ -221,28 +221,34 @@ ORDER BY d ASC;`,
 );
 
     const records = result.rows;
+    let present = 0;
+let absent = 0;
+let notRecorded = 0;
+let morning = 0;
+let afternoon = 0;
+let night = 0;
 
-    let present = 0, absent = 0;
+records.forEach(r => {
+  if (r.status === "present") present++;
+  if (r.status === "absent") absent++;
+  if (r.status === "not_marked") notRecorded++;
 
-    records.forEach(r=>{
-      if(r.status==="present") present++;
-      if(r.status==="absent") absent++;
-    });
+  if (r.morning) morning++;
+  if (r.afternoon) afternoon++;
+  if (r.night) night++;
+});
 
-    const start = new Date(from);
-const end = new Date(to);
-
-start.setHours(0,0,0,0);
-end.setHours(0,0,0,0);
-
-const totalDays =
-  Math.floor((end - start) / (1000 * 60 * 60 * 24)) + 1;
-    const notRecorded = totalDays - records.length;
-
-    res.json({
-      records,
-      summary:{ present, absent, notRecorded }
-    });
+res.json({
+  records,
+  summary: {
+    present,
+    absent,
+    notRecorded,
+    morning,
+    afternoon,
+    night
+  }
+});
 
   }catch(err){
     console.error(err)

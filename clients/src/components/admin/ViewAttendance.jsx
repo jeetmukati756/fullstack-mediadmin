@@ -86,6 +86,18 @@ if (currentData.length === 0) {
         Date: "Not Recorded",
         Status: userSummary.notRecorded,
       });
+      excelData.push({
+  Date: "Morning",
+  Status: userSummary.morning,
+});
+excelData.push({
+  Date: "Afternoon",
+  Status: userSummary.afternoon,
+});
+excelData.push({
+  Date: "Night",
+  Status: userSummary.night,
+});
     }
 
   } else {
@@ -456,10 +468,14 @@ if (currentData.length === 0) {
 
         {mode === "user" && userSummary &&  (
   <div className="summary">
-    <div className="green">Present: {userSummary.present}</div>
-    <div className="red">Absent: {userSummary.absent}</div>
-    <div className="yellow">Not Recorded: {userSummary.notRecorded}</div>
-  </div>
+  <div className="green">Present: {userSummary.present}</div>
+  <div className="red">Absent: {userSummary.absent}</div>
+  <div className="yellow">Not Recorded: {userSummary.notRecorded}</div>
+
+  <div className="green">Morning: {userSummary.morning}</div>
+  <div className="green">Afternoon: {userSummary.afternoon}</div>
+  <div className="green">Night: {userSummary.night}</div>
+</div>
 )}
       </div>
     </>
