@@ -271,13 +271,21 @@ if (records.length === 0) {
       checked={attendance[u.id]?.morning || false}
       onChange={() => {
   setAttendance(prev => {
-    if (prev[u.id]?.morning) return prev; // ✅ double click ignore
+    const user = prev[u.id] || {};
+
+    const selectedCount =
+      (user.morning ? 1 : 0) +
+      (user.afternoon ? 1 : 0) +
+      (user.night ? 1 : 0);
+
+    // ❌ last selected hai → uncheck mat hone de
+    if (user.morning && selectedCount === 1) return prev;
 
     return {
       ...prev,
       [u.id]: {
-        ...prev[u.id],
-        morning: true,
+        ...user,
+        morning: !user.morning,
         status: "present"
       }
     };
@@ -294,13 +302,20 @@ if (records.length === 0) {
       checked={attendance[u.id]?.afternoon || false}
       onChange={() => {
   setAttendance(prev => {
-    if (prev[u.id]?.afternoon) return prev;
+    const user = prev[u.id] || {};
+
+    const selectedCount =
+      (user.morning ? 1 : 0) +
+      (user.afternoon ? 1 : 0) +
+      (user.night ? 1 : 0);
+
+    if (user.afternoon && selectedCount === 1) return prev;
 
     return {
       ...prev,
       [u.id]: {
-        ...prev[u.id],
-        afternoon: true,
+        ...user,
+        afternoon: !user.afternoon,
         status: "present"
       }
     };
@@ -317,13 +332,20 @@ if (records.length === 0) {
       checked={attendance[u.id]?.night || false}
       onChange={() => {
   setAttendance(prev => {
-    if (prev[u.id]?.night) return prev;
+    const user = prev[u.id] || {};
+
+    const selectedCount =
+      (user.morning ? 1 : 0) +
+      (user.afternoon ? 1 : 0) +
+      (user.night ? 1 : 0);
+
+    if (user.night && selectedCount === 1) return prev;
 
     return {
       ...prev,
       [u.id]: {
-        ...prev[u.id],
-        night: true,
+        ...user,
+        night: !user.night,
         status: "present"
       }
     };
