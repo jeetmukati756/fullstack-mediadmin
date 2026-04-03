@@ -7,7 +7,10 @@ const Doctors = () => {
   useEffect(() => {
     fetch(`${API}/api/doctors`)
       .then(res => res.json())
-      .then(data => setDoctors(data));
+      .then(data => {
+  data.sort((a, b) => a.order_index - b.order_index);
+  setDoctors(data);
+});
   }, []);
 
   return (

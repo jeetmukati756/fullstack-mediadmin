@@ -8,7 +8,7 @@ import {
 export default function DoctorsAdmin() {
   const API = "https://fullstack-mediadmin.onrender.com";
   const token = localStorage.getItem("token");
-
+const [isOrderChanged, setIsOrderChanged] = useState(false);
   const [doctors, setDoctors] = useState([]);
   const [form, setForm] = useState({
     name: "",
@@ -71,8 +71,34 @@ export default function DoctorsAdmin() {
       description: doc.description
     });
   };
+const handleSaveOrder = async () => {
+  try {
+    const order = doctors.map((d) => d.id);
 
-const handleDragEnd = async (result) => {
+    const res = await fetch(`${API}/api/doctors/reorder`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify({ order })
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.message);
+    }
+
+    alert("Order saved ✅");
+    setIsOrderChanged(false);
+    fetchDoctors(); // re-sync
+  } catch (err) {
+    console.error(err);
+    alert("Failed to save order ❌");
+  }
+};
+const handleDragEnd = (result) => {
   if (!result.destination) return;
 
   const items = Array.from(doctors);
@@ -80,18 +106,7 @@ const handleDragEnd = async (result) => {
   items.splice(result.destination.index, 0, moved);
 
   setDoctors(items);
-
-  // 🔥 ONLY SEND IDS
-  const order = items.map((d) => d.id);
-
-  await fetch(`${API}/api/doctors/reorder`, {
-    method: "PUT",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`
-    },
-    body: JSON.stringify({ order })
-  });
+  setIsOrderChanged(true); // 👈 mark change
 };
 
   return (
@@ -125,7 +140,11 @@ const handleDragEnd = async (result) => {
       <button onClick={handleSubmit}>
         {editId ? "Update" : "Add"}
       </button>
-
+{isOrderChanged && (
+  <button onClick={handleSaveOrder} style={{ marginBottom: "20px" }}>
+    Save Order
+  </button>
+)}
       <hr />
 
       {/* DRAG LIST */}
