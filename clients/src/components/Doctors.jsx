@@ -190,8 +190,10 @@ const styles = {
   },
 
   imageWrapper: {
-    marginBottom: "15px",
-  },
+  marginBottom: "15px",
+  display: "flex",          // 👈 add this
+  justifyContent: "center", // 👈 add this
+},
 
   image: {
     width: "110px",
