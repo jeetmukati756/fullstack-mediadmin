@@ -598,15 +598,13 @@ app.post(
     try {
       const { name, degree, description, order_index } = req.body;
 
-      if (!req.file) {
-        return res.status(400).json({ message: "Image required" });
-      }
+      const image_url = req.file?.path || null;
 
-      await pool.query(
-        `INSERT INTO doctors (name, degree, description, image_url, order_index)
-         VALUES ($1,$2,$3,$4,$5)`,
-        [name, degree, description, req.file.path, order_index || 0]
-      );
+await pool.query(
+  `INSERT INTO doctors (name, degree, description, image_url, order_index)
+   VALUES ($1,$2,$3,$4,$5)`,
+  [name, degree, description, image_url, order_index || 0]
+);
 
       res.json({ message: "Doctor added" });
     } catch (err) {
@@ -689,7 +687,7 @@ app.put("/api/doctors/:id",
       const id = req.params.id;
       const { name, degree, description, order_index } = req.body;
 
-      let image_url = null;
+      let image_url = req.file?.path || null;
 
       if (req.file) {
         image_url = req.file.path;

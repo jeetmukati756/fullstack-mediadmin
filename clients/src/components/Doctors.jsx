@@ -102,15 +102,18 @@ const Doctors = () => {
               >
                 {/* IMAGE */}
                 <div style={styles.imageWrapper}>
-                  <img
-                    src={
-                      doc.image_url ||
-                      "https://via.placeholder.com/120?text=Doctor"
-                    }
-                    alt={doc.name}
-                    style={styles.image}
-                  />
-                </div>
+  {doc.image_url ? (
+    <img
+      src={doc.image_url}
+      alt={doc.name}
+      style={styles.image}
+    />
+  ) : (
+    <div style={styles.noImage}>
+      <span>Photo Not Available</span>
+    </div>
+  )}
+</div>
 
                 <h3 style={styles.name}>{doc.name}</h3>
                 <p style={styles.degree}>{doc.degree}</p>
@@ -125,6 +128,21 @@ const Doctors = () => {
 };
 
 const styles = {
+  noImage: {
+  width: "110px",
+  height: "110px",
+  borderRadius: "50%",
+  background: "#e2e8f0",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  textAlign: "center", // 👈 add this
+  padding: "5px",      // 👈 add this
+  fontSize: "11px",
+  color: "#475569",
+  border: "4px solid #3b82f6",
+  fontWeight: "600"
+},
   wrapper: {
     fontFamily: "Poppins, sans-serif",
     background: "linear-gradient(135deg, #eef2ff, #f8fafc)",
