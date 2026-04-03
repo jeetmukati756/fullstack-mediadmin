@@ -19,10 +19,14 @@ export default function DoctorsAdmin() {
   const [editId, setEditId] = useState(null);
 
   const fetchDoctors = async () => {
-    const res = await fetch(`${API}/api/doctors`);
-    const data = await res.json();
-    setDoctors(data);
-  };
+  const res = await fetch(`${API}/api/doctors`);
+  const data = await res.json();
+
+  // 🔥 ensure sorted
+  data.sort((a, b) => a.order_index - b.order_index);
+
+  setDoctors(data);
+};
 
   useEffect(() => {
     fetchDoctors();
@@ -68,25 +72,27 @@ export default function DoctorsAdmin() {
     });
   };
 
-  // 🔥 DRAG END
-  const handleDragEnd = async (result) => {
-    if (!result.destination) return;
+ const handleDragEnd = async (result) => {
+  if (!result.destination) return;
 
-    const items = Array.from(doctors);
-    const [moved] = items.splice(result.source.index, 1);
-    items.splice(result.destination.index, 0, moved);
+  const items = Array.from(doctors);
+  const [moved] = items.splice(result.source.index, 1);
+  items.splice(result.destination.index, 0, moved);
 
-    setDoctors(items);
+  setDoctors(items);
 
-    await fetch(`${API}/api/doctors/reorder`, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`
-      },
-      body: JSON.stringify({ doctors: items })
-    });
-  };
+  // 🔥 ONLY SEND IDS
+  const order = items.map((d) => d.id);
+
+  await fetch(`${API}/api/doctors/reorder`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`
+    },
+    body: JSON.stringify({ order })
+  });
+};
 
   return (
     <div>
