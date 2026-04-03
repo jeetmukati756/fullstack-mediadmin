@@ -62,7 +62,7 @@ const Appointment = () => {
     content="Book a doctor appointment at Shri Gurupad Hospital. Quick and easy online appointment booking with expert doctors."
   />
 </Helmet>
-      <h2 style={styles.heading}>Book Doctor Appointment</h2>
+      <h2 style={styles.heading}>Book Doctor Appointment Or Get a Call From Our Team</h2>
       <form onSubmit={handleSubmit} style={styles.form}>
         <input
           name="name"
