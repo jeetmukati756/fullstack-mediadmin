@@ -13,6 +13,7 @@ function AdminDashboard() {
   };
 
   const menuItems = [
+    { name: "Doctors", path: "/admin/doctors" },
     { name: "Applications", path: "/admin/applications" },
     { name: "Appointments", path: "/admin/appointments" },
     { name: "Users", path: "/admin/users" },

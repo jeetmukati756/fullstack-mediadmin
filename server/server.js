@@ -541,6 +541,150 @@ const upload = multer({
 },
 });
 
+const doctorStorage = new CloudinaryStorage({
+  cloudinary: cloudinary,
+  params: async () => {
+    return {
+      folder: "doctors",
+      resource_type: "image"
+    };
+  }
+});
+
+const doctorUpload = multer({
+  storage: doctorStorage,
+  fileFilter: (req, file, cb) => {
+    if (!file.mimetype.startsWith("image/")) {
+      return cb(new Error("Only images allowed"), false);
+    }
+    cb(null, true);
+  },
+  limits: {
+    fileSize: 2 * 1024 * 1024
+  }
+}); 
+/* ---------------- DOCTORS ---------------- */
+
+// 🔹 GET ALL (PUBLIC)
+app.get("/api/doctors", async (req, res) => {
+  try {
+    const result = await pool.query(
+      "SELECT * FROM doctors ORDER BY order_index ASC, id DESC"
+    );
+    res.json(result.rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Server error" });
+  }
+});
+
+// 🔹 ADD DOCTOR (ADMIN)
+app.post(
+  "/api/doctors",
+  authenticateToken,
+  (req, res, next) => {
+    if (req.user.role !== "admin") {
+      return res.status(403).json({ message: "Admin only" });
+    }
+    next();
+  },
+  (req, res, next) => {
+    doctorUpload.single("image")(req, res, function (err) {
+      if (err) return res.status(400).json({ message: err.message });
+      next();
+    });
+  },
+  async (req, res) => {
+    try {
+      const { name, degree, description, order_index } = req.body;
+
+      if (!req.file) {
+        return res.status(400).json({ message: "Image required" });
+      }
+
+      await pool.query(
+        `INSERT INTO doctors (name, degree, description, image_url, order_index)
+         VALUES ($1,$2,$3,$4,$5)`,
+        [name, degree, description, req.file.path, order_index || 0]
+      );
+
+      res.json({ message: "Doctor added" });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Server error" });
+    }
+  }
+);
+
+// 🔹 UPDATE
+app.put(
+  "/api/doctors/:id",
+  authenticateToken,
+  (req, res, next) => {
+    if (req.user.role !== "admin") {
+      return res.status(403).json({ message: "Admin only" });
+    }
+    next();
+  },
+  (req, res, next) => {
+    doctorUpload.single("image")(req, res, function (err) {
+      if (err) return res.status(400).json({ message: err.message });
+      next();
+    });
+  },
+  async (req, res) => {
+    try {
+      const id = req.params.id;
+      const { name, degree, description, order_index } = req.body;
+
+      let image_url = null;
+
+      if (req.file) {
+        image_url = req.file.path;
+      }
+
+      if (image_url) {
+        await pool.query(
+          `UPDATE doctors SET name=$1, degree=$2, description=$3, image_url=$4, order_index=$5 WHERE id=$6`,
+          [name, degree, description, image_url, order_index || 0, id]
+        );
+      } else {
+        await pool.query(
+          `UPDATE doctors SET name=$1, degree=$2, description=$3, order_index=$4 WHERE id=$5`,
+          [name, degree, description, order_index || 0, id]
+        );
+      }
+
+      res.json({ message: "Doctor updated" });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Server error" });
+    }
+  }
+);
+
+// 🔹 DELETE
+app.delete(
+  "/api/doctors/:id",
+  authenticateToken,
+  async (req, res) => {
+    if (req.user.role !== "admin") {
+      return res.status(403).json({ message: "Admin only" });
+    }
+
+    try {
+      const id = req.params.id;
+
+      await pool.query("DELETE FROM doctors WHERE id=$1", [id]);
+
+      res.json({ message: "Deleted" });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Server error" });
+    }
+  }
+);
+
 /* ---------------- POSTER UPLOAD ---------------- */
 
 app.post(

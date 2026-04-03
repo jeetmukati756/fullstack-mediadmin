@@ -28,7 +28,7 @@ import Posters from "./components/admin/Posters";
 import Attendance from "./components/admin/Attendance";
 import Register from "./components/admin/Register";
 import ViewAttendance from "./components/admin/ViewAttendance";
-
+import DoctorsAdmin from "./components/admin/DoctorsAdmin";
 const router = createBrowserRouter([
   {
     path: "/",
@@ -57,6 +57,10 @@ const router = createBrowserRouter([
       path: "applications",
       element: <Applications />
     },
+    {
+  path: "doctors",
+  element: <DoctorsAdmin />
+},
     {
       path: "appointments",
       element: <Appointments />
