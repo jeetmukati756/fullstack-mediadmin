@@ -1,4 +1,9 @@
 import { useEffect, useState } from "react";
+import {
+  DragDropContext,
+  Droppable,
+  Draggable
+} from "@hello-pangea/dnd";
 
 export default function DoctorsAdmin() {
   const API = "https://fullstack-mediadmin.onrender.com";
@@ -8,8 +13,7 @@ export default function DoctorsAdmin() {
   const [form, setForm] = useState({
     name: "",
     degree: "",
-    description: "",
-    order_index: 0
+    description: ""
   });
   const [image, setImage] = useState(null);
   const [editId, setEditId] = useState(null);
@@ -41,7 +45,7 @@ export default function DoctorsAdmin() {
       body: fd
     });
 
-    setForm({ name: "", degree: "", description: "", order_index: 0 });
+    setForm({ name: "", degree: "", description: "" });
     setImage(null);
     setEditId(null);
     fetchDoctors();
@@ -60,8 +64,27 @@ export default function DoctorsAdmin() {
     setForm({
       name: doc.name,
       degree: doc.degree,
-      description: doc.description,
-      order_index: doc.order_index
+      description: doc.description
+    });
+  };
+
+  // 🔥 DRAG END
+  const handleDragEnd = async (result) => {
+    if (!result.destination) return;
+
+    const items = Array.from(doctors);
+    const [moved] = items.splice(result.source.index, 1);
+    items.splice(result.destination.index, 0, moved);
+
+    setDoctors(items);
+
+    await fetch(`${API}/api/doctors/reorder`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify({ doctors: items })
     });
   };
 
@@ -69,11 +92,29 @@ export default function DoctorsAdmin() {
     <div>
       <h2>Doctors Management</h2>
 
-      <input placeholder="Name" value={form.name} onChange={(e)=>setForm({...form,name:e.target.value})}/>
-      <input placeholder="Degree" value={form.degree} onChange={(e)=>setForm({...form,degree:e.target.value})}/>
-      <input placeholder="Order" type="number" value={form.order_index} onChange={(e)=>setForm({...form,order_index:e.target.value})}/>
-      <textarea placeholder="Description" value={form.description} onChange={(e)=>setForm({...form,description:e.target.value})}/>
-      <input type="file" onChange={(e)=>setImage(e.target.files[0])}/>
+      {/* FORM */}
+      <input
+        placeholder="Name"
+        value={form.name}
+        onChange={(e) =>
+          setForm({ ...form, name: e.target.value })
+        }
+      />
+      <input
+        placeholder="Degree"
+        value={form.degree}
+        onChange={(e) =>
+          setForm({ ...form, degree: e.target.value })
+        }
+      />
+      <textarea
+        placeholder="Description"
+        value={form.description}
+        onChange={(e) =>
+          setForm({ ...form, description: e.target.value })
+        }
+      />
+      <input type="file" onChange={(e) => setImage(e.target.files[0])} />
 
       <button onClick={handleSubmit}>
         {editId ? "Update" : "Add"}
@@ -81,14 +122,48 @@ export default function DoctorsAdmin() {
 
       <hr />
 
-      {doctors.map((d) => (
-        <div key={d.id}>
-          <img src={d.image_url} width="80"/>
-          <h4>{d.name}</h4>
-          <button onClick={()=>handleEdit(d)}>Edit</button>
-          <button onClick={()=>handleDelete(d.id)}>Delete</button>
-        </div>
-      ))}
+      {/* DRAG LIST */}
+      <DragDropContext onDragEnd={handleDragEnd}>
+        <Droppable droppableId="doctors">
+          {(provided) => (
+            <div ref={provided.innerRef} {...provided.droppableProps}>
+              {doctors.map((doc, index) => (
+                <Draggable
+                  key={doc.id.toString()}
+                  draggableId={doc.id.toString()}
+                  index={index}
+                >
+                  {(provided) => (
+                    <div
+                      ref={provided.innerRef}
+                      {...provided.draggableProps}
+                      {...provided.dragHandleProps}
+                      style={{
+                        border: "1px solid #ccc",
+                        padding: "10px",
+                        marginBottom: "10px",
+                        background: "#fff",
+                        ...provided.draggableProps.style
+                      }}
+                    >
+                      <img src={doc.image_url} width="80" />
+                      <h4>{doc.name}</h4>
+
+                      <button onClick={() => handleEdit(doc)}>
+                        Edit
+                      </button>
+                      <button onClick={() => handleDelete(doc.id)}>
+                        Delete
+                      </button>
+                    </div>
+                  )}
+                </Draggable>
+              ))}
+              {provided.placeholder}
+            </div>
+          )}
+        </Droppable>
+      </DragDropContext>
     </div>
   );
 }
