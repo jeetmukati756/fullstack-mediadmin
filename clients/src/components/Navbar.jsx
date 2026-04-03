@@ -80,7 +80,15 @@ const Navbar = () => {
 
     setIsOpen(false);
   };
+const scrollToFooter = () => {
+  const footer = document.getElementById("footer");
 
+  if (footer) {
+    footer.scrollIntoView({ behavior: "smooth" });
+  }
+
+  setIsOpen(false);
+};
   const brandName =
     width <= 260
       ? "SG Hospital"
@@ -125,29 +133,27 @@ const Navbar = () => {
           </li>
 
           <li>
-            <Link to="/about" style={styles.link} onClick={() => setIsOpen(false)}>
-              About
-            </Link>
-          </li>
+  <Link to="/features" style={styles.link} onClick={() => setIsOpen(false)}>
+    Hospital Services
+  </Link>
+</li>
 
-          <li>
-            <Link to="/contact" style={styles.link} onClick={() => setIsOpen(false)}>
-              Contact
-            </Link>
-          </li>
+<li>
+  <Link to="/pricing" style={styles.link} onClick={() => setIsOpen(false)}>
+    Treatment Costs
+  </Link>
+</li>
 
           <li>
             <Link to="/doctors" style={styles.link} onClick={() => setIsOpen(false)}>
-              Staff
+              Our Experts
             </Link>
           </li>
-
           <li>
-            <Link to="/join" style={styles.link} onClick={() => setIsOpen(false)}>
-              Join
-            </Link>
-          </li>
-
+  <button onClick={scrollToFooter} style={styles.loginBtn}>
+    More+
+  </button>
+</li>
           <li>
             {role ? (
               <button onClick={goToDashboard} style={styles.loginBtn}>

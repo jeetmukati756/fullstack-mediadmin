@@ -27,7 +27,7 @@ const Footer = () => {
   };
 
   return (
-    <footer style={styles.footer}>
+    <footer id="footer" style={styles.footer}>
       <div
         style={{
           ...styles.container,
@@ -77,12 +77,12 @@ const Footer = () => {
         <div style={styles.column}>
           <h4 style={styles.heading}>Quick Links</h4>
           <ul style={styles.list}>
-            <li><Link to="/" style={styles.link}>Home</Link></li>
-            <li><Link to="/features" style={styles.link}>Hospital Services</Link></li>
-            <li><Link to="/pricing" style={styles.link}>Treatment Costs</Link></li>
-            <li><Link to="/faq" style={styles.link}>Patient FAQs</Link></li>
-            <li><Link to="/about" style={styles.link}>About</Link></li>
-          </ul>
+  <li><Link to="/" style={styles.link}>Home</Link></li>
+  <li><Link to="/about" style={styles.link}>About</Link></li>
+  <li><Link to="/contact" style={styles.link}>Contact</Link></li>
+  <li><Link to="/faq" style={styles.link}>Patient FAQs</Link></li>
+  <li><Link to="/join" style={styles.link}>Join</Link></li>
+</ul>
         </div>
 
         <div style={styles.column}>
