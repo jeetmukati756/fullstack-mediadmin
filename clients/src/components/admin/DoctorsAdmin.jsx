@@ -72,7 +72,7 @@ export default function DoctorsAdmin() {
     });
   };
 
- const handleDragEnd = async (result) => {
+const handleDragEnd = async (result) => {
   if (!result.destination) return;
 
   const items = Array.from(doctors);

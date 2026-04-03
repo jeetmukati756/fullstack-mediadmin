@@ -684,7 +684,37 @@ app.delete(
     }
   }
 );
+app.put("/api/doctors/reorder", authenticateToken, async (req, res) => {
+  if (req.user.role !== "admin") {
+    return res.status(403).json({ message: "Admin only" });
+  }
 
+  const { order } = req.body;
+
+  if (!Array.isArray(order)) {
+    return res.status(400).json({ message: "Invalid data" });
+  }
+
+  try {
+    const client = await pool.connect();
+    await client.query("BEGIN");
+
+    for (let i = 0; i < order.length; i++) {
+      await client.query(
+        "UPDATE doctors SET order_index=$1 WHERE id=$2",
+        [i, order[i]]
+      );
+    }
+
+    await client.query("COMMIT");
+    client.release();
+
+    res.json({ message: "Reordered successfully" });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Server error" });
+  }
+});
 /* ---------------- POSTER UPLOAD ---------------- */
 
 app.post(
