@@ -616,56 +616,8 @@ app.post(
   }
 );
 
-// 🔹 UPDATE
-app.put(
-  "/api/doctors/:id",
-  authenticateToken,
-  (req, res, next) => {
-    if (req.user.role !== "admin") {
-      return res.status(403).json({ message: "Admin only" });
-    }
-    next();
-  },
-  (req, res, next) => {
-    doctorUpload.single("image")(req, res, function (err) {
-      if (err) return res.status(400).json({ message: err.message });
-      next();
-    });
-  },
-  async (req, res) => {
-    try {
-      const id = req.params.id;
-      const { name, degree, description, order_index } = req.body;
-
-      let image_url = null;
-
-      if (req.file) {
-        image_url = req.file.path;
-      }
-
-      if (image_url) {
-        await pool.query(
-          `UPDATE doctors SET name=$1, degree=$2, description=$3, image_url=$4, order_index=$5 WHERE id=$6`,
-          [name, degree, description, image_url, order_index || 0, id]
-        );
-      } else {
-        await pool.query(
-          `UPDATE doctors SET name=$1, degree=$2, description=$3, order_index=$4 WHERE id=$5`,
-          [name, degree, description, order_index || 0, id]
-        );
-      }
-
-      res.json({ message: "Doctor updated" });
-    } catch (err) {
-      console.error(err);
-      res.status(500).json({ message: "Server error" });
-    }
-  }
-);
-
 // 🔹 DELETE
-app.delete(
-  "/api/doctors/:id",
+app.delete("/api/doctors/:id",
   authenticateToken,
   async (req, res) => {
     if (req.user.role !== "admin") {
@@ -715,6 +667,53 @@ app.put("/api/doctors/reorder", authenticateToken, async (req, res) => {
     res.status(500).json({ message: "Server error" });
   }
 });
+
+
+// 🔹 UPDATE
+app.put("/api/doctors/:id",
+  authenticateToken,
+  (req, res, next) => {
+    if (req.user.role !== "admin") {
+      return res.status(403).json({ message: "Admin only" });
+    }
+    next();
+  },
+  (req, res, next) => {
+    doctorUpload.single("image")(req, res, function (err) {
+      if (err) return res.status(400).json({ message: err.message });
+      next();
+    });
+  },
+  async (req, res) => {
+    try {
+      const id = req.params.id;
+      const { name, degree, description, order_index } = req.body;
+
+      let image_url = null;
+
+      if (req.file) {
+        image_url = req.file.path;
+      }
+
+      if (image_url) {
+        await pool.query(
+          `UPDATE doctors SET name=$1, degree=$2, description=$3, image_url=$4, order_index=$5 WHERE id=$6`,
+          [name, degree, description, image_url, order_index || 0, id]
+        );
+      } else {
+        await pool.query(
+          `UPDATE doctors SET name=$1, degree=$2, description=$3, order_index=$4 WHERE id=$5`,
+          [name, degree, description, order_index || 0, id]
+        );
+      }
+
+      res.json({ message: "Doctor updated" });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Server error" });
+    }
+  }
+);
 /* ---------------- POSTER UPLOAD ---------------- */
 
 app.post(
