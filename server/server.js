@@ -1522,6 +1522,7 @@ await Promise.all(
 
 app.get("/api/my-attendance", authenticateToken, async (req,res)=>{
   try {
+    const { from, to } = req.query;
 
     const email = req.user.email;
 
@@ -1536,10 +1537,25 @@ app.get("/api/my-attendance", authenticateToken, async (req,res)=>{
 
     const userId = user.rows[0].id;
 
-    const result = await pool.query(
-      "SELECT date,status FROM attendance WHERE user_id=$1 ORDER BY date DESC",
-      [userId]
-    );
+    // 👉 date filter optional
+    let query = `
+      SELECT 
+        d::date as date,
+        COALESCE(a.status, 'not_marked') as status,
+        COALESCE(a.morning, false) as morning,
+        COALESCE(a.afternoon, false) as afternoon,
+        COALESCE(a.night, false) as night
+      FROM generate_series($2::date, $3::date, interval '1 day') d
+      LEFT JOIN attendance a
+      ON a.date = d AND a.user_id = $1
+      ORDER BY d DESC
+    `;
+
+    const result = await pool.query(query, [
+      userId,
+      from || new Date().toISOString().slice(0,10),
+      to || new Date().toISOString().slice(0,10)
+    ]);
 
     res.json(result.rows);
 
