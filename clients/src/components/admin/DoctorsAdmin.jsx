@@ -17,7 +17,7 @@ const [isOrderChanged, setIsOrderChanged] = useState(false);
   });
   const [image, setImage] = useState(null);
   const [editId, setEditId] = useState(null);
-
+const [search, setSearch] = useState("");
   const fetchDoctors = async () => {
   const res = await fetch(`${API}/api/doctors`);
   const data = await res.json();
@@ -31,7 +31,9 @@ const [isOrderChanged, setIsOrderChanged] = useState(false);
   useEffect(() => {
     fetchDoctors();
   }, []);
-
+const filteredDoctors = doctors.filter((doc) =>
+  doc.name.toLowerCase().includes(search.toLowerCase())
+);
   const handleSubmit = async () => {
     const fd = new FormData();
     Object.keys(form).forEach((k) => fd.append(k, form[k]));
@@ -108,87 +110,213 @@ const handleDragEnd = (result) => {
   setDoctors(items);
   setIsOrderChanged(true); // 👈 mark change
 };
+const inputStyle = {
+  width: "100%",
+  padding: "10px",
+  marginBottom: "10px",
+  borderRadius: "6px",
+  border: "1px solid #ccc"
+};
 
+const primaryBtn = {
+  background: "#2563eb",
+  color: "#fff",
+  padding: "10px 15px",
+  border: "none",
+  borderRadius: "6px",
+  cursor: "pointer",
+  marginTop: "10px"
+};
+
+const saveBtn = {
+  background: "green",
+  color: "#fff",
+  padding: "10px 15px",
+  border: "none",
+  borderRadius: "6px",
+  marginBottom: "20px",
+  cursor: "pointer"
+};
+
+const editBtn = {
+  background: "#3b82f6",
+  color: "#fff",
+  border: "none",
+  padding: "6px 10px",
+  borderRadius: "5px",
+  cursor: "pointer"
+};
+
+const deleteBtn = {
+  background: "#ef4444",
+  color: "#fff",
+  border: "none",
+  padding: "6px 10px",
+  borderRadius: "5px",
+  cursor: "pointer"
+};
   return (
-    <div>
-      <h2>Doctors Management</h2>
+  <div style={{ padding: "20px", background: "#f5f7fb", minHeight: "100vh" }}>
+    <h2 style={{ marginBottom: "20px" }}>Doctors Management</h2>
 
-      {/* FORM */}
+    {/* SEARCH */}
+    <input
+      placeholder="Search doctor..."
+      value={search}
+      onChange={(e) => setSearch(e.target.value)}
+      style={{
+        padding: "10px",
+        width: "100%",
+        marginBottom: "20px",
+        borderRadius: "8px",
+        border: "1px solid #ccc"
+      }}
+    />
+
+    {/* FORM */}
+    <div
+      style={{
+        background: "#fff",
+        padding: "20px",
+        borderRadius: "10px",
+        boxShadow: "0 2px 10px rgba(0,0,0,0.1)",
+        marginBottom: "20px"
+      }}
+    >
+      <h3>{editId ? "Edit Doctor" : "Add Doctor"}</h3>
+
       <input
         placeholder="Name"
         value={form.name}
         onChange={(e) =>
           setForm({ ...form, name: e.target.value })
         }
+        style={inputStyle}
       />
+
       <input
         placeholder="Degree"
         value={form.degree}
         onChange={(e) =>
           setForm({ ...form, degree: e.target.value })
         }
+        style={inputStyle}
       />
+
       <textarea
         placeholder="Description"
         value={form.description}
         onChange={(e) =>
           setForm({ ...form, description: e.target.value })
         }
+        style={{ ...inputStyle, height: "80px" }}
       />
-      <input type="file" onChange={(e) => setImage(e.target.files[0])} />
 
-      <button onClick={handleSubmit}>
+      <input
+        type="file"
+        onChange={(e) => setImage(e.target.files[0])}
+      />
+
+      {/* IMAGE PREVIEW */}
+      {image && (
+        <img
+          src={URL.createObjectURL(image)}
+          alt="preview"
+          width="80"
+          style={{ marginTop: "10px", borderRadius: "6px" }}
+        />
+      )}
+
+      <button onClick={handleSubmit} style={primaryBtn}>
         {editId ? "Update" : "Add"}
       </button>
-{isOrderChanged && (
-  <button onClick={handleSaveOrder} style={{ marginBottom: "20px" }}>
-    Save Order
-  </button>
-)}
-      <hr />
-
-      {/* DRAG LIST */}
-      <DragDropContext onDragEnd={handleDragEnd}>
-        <Droppable droppableId="doctors">
-          {(provided) => (
-            <div ref={provided.innerRef} {...provided.droppableProps}>
-              {doctors.map((doc, index) => (
-                <Draggable
-                  key={doc.id.toString()}
-                  draggableId={doc.id.toString()}
-                  index={index}
-                >
-                  {(provided) => (
-                    <div
-                      ref={provided.innerRef}
-                      {...provided.draggableProps}
-                      {...provided.dragHandleProps}
-                      style={{
-                        border: "1px solid #ccc",
-                        padding: "10px",
-                        marginBottom: "10px",
-                        background: "#fff",
-                        ...provided.draggableProps.style
-                      }}
-                    >
-                      <img src={doc.image_url} width="80" />
-                      <h4>{doc.name}</h4>
-
-                      <button onClick={() => handleEdit(doc)}>
-                        Edit
-                      </button>
-                      <button onClick={() => handleDelete(doc.id)}>
-                        Delete
-                      </button>
-                    </div>
-                  )}
-                </Draggable>
-              ))}
-              {provided.placeholder}
-            </div>
-          )}
-        </Droppable>
-      </DragDropContext>
     </div>
-  );
+
+    {/* SAVE ORDER */}
+    {isOrderChanged && (
+      <button onClick={handleSaveOrder} style={saveBtn}>
+        Save Order
+      </button>
+    )}
+
+    {/* DRAG LIST */}
+    <DragDropContext onDragEnd={handleDragEnd}>
+      <Droppable droppableId="doctors">
+        {(provided) => (
+          <div ref={provided.innerRef} {...provided.droppableProps}>
+            {/* EMPTY STATE */}
+  {doctors.filter((doc) =>
+    doc.name.toLowerCase().includes(search.toLowerCase())
+  ).length === 0 && (
+    <p style={{ textAlign: "center", color: "#777" }}>
+      No doctors found
+    </p>
+  )}
+            {doctors.filter((doc) =>
+    doc.name.toLowerCase().includes(search.toLowerCase())
+  )
+  .map((doc, index) => (
+              <Draggable
+                key={doc.id.toString()}
+                draggableId={doc.id.toString()}
+                index={index}
+              >
+                {(provided) => (
+                  <div
+                    ref={provided.innerRef}
+                    {...provided.draggableProps}
+                    {...provided.dragHandleProps}
+                    style={{
+                      background: "#fff",
+                      padding: "15px",
+                      marginBottom: "15px",
+                      borderRadius: "10px",
+                      display: "flex",
+                      gap: "15px",
+                      alignItems: "center",
+                      boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
+                      ...provided.draggableProps.style
+                    }}
+                  >
+                    <img
+                      src={doc.image_url}
+                      width="80"
+                      style={{ borderRadius: "8px" }}
+                    />
+
+                    <div style={{ flex: 1 }}>
+                      <h4 style={{ margin: 0 }}>{doc.name}</h4>
+                      <p style={{ margin: "5px 0", color: "#666" }}>
+                        {doc.degree}
+                      </p>
+                    </div>
+
+                    <button
+                      onClick={() => handleEdit(doc)}
+                      style={editBtn}
+                    >
+                      Edit
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        if (window.confirm("Delete this doctor?")) {
+                          handleDelete(doc.id);
+                        }
+                      }}
+                      style={deleteBtn}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                )}
+              </Draggable>
+            ))}
+            {provided.placeholder}
+          </div>
+        )}
+      </Droppable>
+    </DragDropContext>
+  </div>
+);
 }
