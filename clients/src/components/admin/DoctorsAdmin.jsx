@@ -21,7 +21,9 @@ const [search, setSearch] = useState("");
   const fetchDoctors = async () => {
   const res = await fetch(`${API}/api/doctors`);
   const data = await res.json();
-
+const [loading, setLoading] = useState(false);
+const [deleteLoadingId, setDeleteLoadingId] = useState(null);
+const [orderLoading, setOrderLoading] = useState(false);
   // 🔥 ensure sorted
   data.sort((a, b) => a.order_index - b.order_index);
 
@@ -36,6 +38,7 @@ const filteredDoctors = doctors.filter((doc) =>
 );
   const handleSubmit = async () => {
   try {
+    setLoading(true);
     const fd = new FormData();
 
     Object.keys(form).forEach((k) => fd.append(k, form[k]));
@@ -77,15 +80,27 @@ fd.append("order_index", doctors.length); // 🔥 ADD THIS
     console.error(err);
     alert("Error: " + err.message);
   }
+  finally {
+    setLoading(false); // 👈 stop loading
+  }
 };
 
   const handleDelete = async (id) => {
+  try {
+    setDeleteLoadingId(id);
+
     await fetch(`${API}/api/doctors/${id}`, {
       method: "DELETE",
       headers: { Authorization: `Bearer ${token}` }
     });
+
     fetchDoctors();
-  };
+  } catch (err) {
+    alert("Delete failed");
+  } finally {
+    setDeleteLoadingId(null);
+  }
+};
 
   const handleEdit = (doc) => {
     setEditId(doc.id);
@@ -97,6 +112,8 @@ fd.append("order_index", doctors.length); // 🔥 ADD THIS
   };
 const handleSaveOrder = async () => {
   try {
+    setOrderLoading(true);
+
     const order = doctors.map((d) => d.id);
 
     const res = await fetch(`${API}/api/doctors/reorder`, {
@@ -108,18 +125,14 @@ const handleSaveOrder = async () => {
       body: JSON.stringify({ order })
     });
 
-    const data = await res.json();
+    if (!res.ok) throw new Error();
 
-    if (!res.ok) {
-      throw new Error(data.message);
-    }
-
-    alert("Order saved ✅");
     setIsOrderChanged(false);
-    fetchDoctors(); // re-sync
-  } catch (err) {
-    console.error(err);
-    alert("Failed to save order ❌");
+    fetchDoctors();
+  } catch {
+    alert("Failed");
+  } finally {
+    setOrderLoading(false);
   }
 };
 const handleDragEnd = (result) => {
@@ -249,17 +262,26 @@ const deleteBtn = {
         />
       )}
 
-      <button onClick={handleSubmit} style={primaryBtn}>
-        {editId ? "Update" : "Add"}
-      </button>
+      <button onClick={handleSubmit} style={primaryBtn} disabled={loading}>
+  {loading
+    ? editId
+      ? "Updating..."
+      : "Adding..."
+    : editId
+    ? "Update"
+    : "Add"}
+</button>
     </div>
 
-    {/* SAVE ORDER */}
     {isOrderChanged && (
-      <button onClick={handleSaveOrder} style={saveBtn}>
-        Save Order
-      </button>
-    )}
+  <button
+    onClick={handleSaveOrder}
+    style={saveBtn}
+    disabled={orderLoading}
+  >
+    {orderLoading ? "Saving..." : "Save Order"}
+  </button>
+)}
 
     {/* DRAG LIST */}
     <DragDropContext onDragEnd={handleDragEnd}>
@@ -321,15 +343,16 @@ const deleteBtn = {
                     </button>
 
                     <button
-                      onClick={() => {
-                        if (window.confirm("Delete this doctor?")) {
-                          handleDelete(doc.id);
-                        }
-                      }}
-                      style={deleteBtn}
-                    >
-                      Delete
-                    </button>
+  onClick={() => {
+    if (window.confirm("Delete this doctor?")) {
+      handleDelete(doc.id);
+    }
+  }}
+  style={deleteBtn}
+  disabled={deleteLoadingId === doc.id}
+>
+  {deleteLoadingId === doc.id ? "Deleting..." : "Delete"}
+</button>
                   </div>
                 )}
               </Draggable>
