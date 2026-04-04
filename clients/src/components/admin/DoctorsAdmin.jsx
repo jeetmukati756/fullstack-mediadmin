@@ -205,7 +205,13 @@ const deleteBtn = {
 };
   return (
   <div style={{ padding: "20px", background: "#f5f7fb", minHeight: "100vh" }}>
-    <h2 style={{ marginBottom: "20px" }}>Doctors Management</h2>
+    <h2 style={{
+  marginBottom: "20px",
+  wordBreak: "break-word",
+  fontSize: "clamp(16px, 5vw, 24px)"
+}}>
+  Doctors Management
+</h2>
 
     {/* SEARCH */}
     <input
@@ -260,10 +266,25 @@ const deleteBtn = {
         style={{ ...inputStyle, height: "80px" }}
       />
 
-      <input
-        type="file"
-        onChange={(e) => setImage(e.target.files[0])}
-      />
+      <label style={{
+  display: "block",
+  width: "100%",
+  padding: "10px",
+  border: "1px solid #ccc",
+  borderRadius: "6px",
+  cursor: "pointer",
+  textAlign: "center",
+  background: "#fafafa",
+  marginTop: "10px"
+}}>
+  {image ? image.name : "Choose Image"}
+
+  <input
+    type="file"
+    onChange={(e) => setImage(e.target.files[0])}
+    style={{ display: "none" }}
+  />
+</label>
 
       {/* IMAGE PREVIEW */}
       {image && (
@@ -425,10 +446,25 @@ const deleteBtn = {
         style={{ ...inputStyle, height: "80px" }}
       />
 
-      <input
-        type="file"
-        onChange={(e) => setImage(e.target.files[0])}
-      />
+      <label style={{
+  display: "block",
+  width: "100%",
+  padding: "10px",
+  border: "1px solid #ccc",
+  borderRadius: "6px",
+  cursor: "pointer",
+  textAlign: "center",
+  background: "#fafafa",
+  marginTop: "10px"
+}}>
+  {image ? image.name : "Choose Image"}
+
+  <input
+    type="file"
+    onChange={(e) => setImage(e.target.files[0])}
+    style={{ display: "none" }}
+  />
+</label>
 
       <button
         onClick={handleSubmit}
