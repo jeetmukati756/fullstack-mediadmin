@@ -35,9 +35,16 @@ const filteredDoctors = doctors.filter((doc) =>
   doc.name.toLowerCase().includes(search.toLowerCase())
 );
   const handleSubmit = async () => {
+  try {
     const fd = new FormData();
+
     Object.keys(form).forEach((k) => fd.append(k, form[k]));
-    if (image) fd.append("image", image);
+
+    if (image) {
+  fd.append("image", image);
+}
+
+fd.append("order_index", doctors.length); // 🔥 ADD THIS
 
     const url = editId
       ? `${API}/api/doctors/${editId}`
@@ -45,17 +52,32 @@ const filteredDoctors = doctors.filter((doc) =>
 
     const method = editId ? "PUT" : "POST";
 
-    await fetch(url, {
+    const res = await fetch(url, {
       method,
-      headers: { Authorization: `Bearer ${token}` },
+      headers: {
+        Authorization: `Bearer ${token}`
+      },
       body: fd
     });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.message || "Something went wrong");
+    }
+
+    alert(editId ? "Doctor updated ✅" : "Doctor added ✅");
 
     setForm({ name: "", degree: "", description: "" });
     setImage(null);
     setEditId(null);
+
     fetchDoctors();
-  };
+  } catch (err) {
+    console.error(err);
+    alert("Error: " + err.message);
+  }
+};
 
   const handleDelete = async (id) => {
     await fetch(`${API}/api/doctors/${id}`, {
