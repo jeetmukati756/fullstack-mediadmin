@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import * as XLSX from "xlsx";
 import { saveAs } from "file-saver";
 import { Helmet } from "react-helmet-async";
@@ -68,9 +68,9 @@ function StaffDashboard() {
     <div
       style={{
         minHeight: "100vh",
-        background: "linear-gradient(135deg, #0f172a, #1e293b)",
-        color: "#fff",
-        padding: "20px"
+        background: "linear-gradient(135deg, #f8fafc, #eef2ff)",
+        padding: "30px",
+        fontFamily: "Inter, sans-serif"
       }}
     >
       <Helmet>
@@ -78,40 +78,28 @@ function StaffDashboard() {
       </Helmet>
 
       {/* HEADER */}
-      <div style={{ marginBottom: "20px" }}>
-        <h1 style={{ fontSize: "28px", fontWeight: "600" }}>
+      <div style={{ marginBottom: "25px" }}>
+        <h1 style={{ fontSize: "30px", fontWeight: "600", color: "#1e293b" }}>
           📊 My Attendance
         </h1>
-        <p style={{ color: "#94a3b8" }}>
-          Track your attendance easily
+        <p style={{ color: "#64748b" }}>
+          Track and export your attendance records
         </p>
       </div>
 
       {/* FILTER CARD */}
-      <div
-        style={{
-          display: "flex",
-          gap: "10px",
-          flexWrap: "wrap",
-          padding: "20px",
-          borderRadius: "16px",
-          background: "rgba(255,255,255,0.05)",
-          backdropFilter: "blur(10px)",
-          boxShadow: "0 8px 32px rgba(0,0,0,0.3)"
-        }}
-      >
+      <div style={card}>
         <input
           type="date"
           value={from}
           onChange={e => setFrom(e.target.value)}
-          style={inputStyle}
+          style={input}
         />
-
         <input
           type="date"
           value={to}
           onChange={e => setTo(e.target.value)}
-          style={inputStyle}
+          style={input}
         />
 
         <button style={primaryBtn} onClick={fetchData}>
@@ -124,18 +112,7 @@ function StaffDashboard() {
       </div>
 
       {/* DATA CARD */}
-      <div
-        style={{
-          marginTop: "20px",
-          borderRadius: "16px",
-          padding: "20px",
-          background: "rgba(255,255,255,0.05)",
-          backdropFilter: "blur(10px)",
-          boxShadow: "0 8px 32px rgba(0,0,0,0.3)",
-          maxHeight: "400px",
-          overflow: "auto"
-        }}
-      >
+      <div style={{ ...card, marginTop: "20px", maxHeight: "400px", overflow: "auto" }}>
         {loading ? (
           <p style={{ textAlign: "center" }}>⏳ Loading...</p>
         ) : data.length === 0 ? (
@@ -144,34 +121,26 @@ function StaffDashboard() {
           </p>
         ) : (
           data.map((d, i) => (
-            <div
-              key={i}
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                padding: "12px",
-                borderBottom: "1px solid rgba(255,255,255,0.1)"
-              }}
-            >
-              <span>
+            <div key={i} style={row}>
+              <span style={{ color: "#334155" }}>
                 {new Date(d.date).toLocaleDateString("en-GB")}
               </span>
 
               <div style={{ display: "flex", gap: "8px" }}>
                 {d.status === "present" && (
                   <>
-                    {d.morning && <Badge text="Morning" color="#22c55e" />}
-                    {d.afternoon && <Badge text="Afternoon" color="#3b82f6" />}
-                    {d.night && <Badge text="Night" color="#a855f7" />}
+                    {d.morning && <Badge text="Morning" bg="#dcfce7" color="#166534" />}
+                    {d.afternoon && <Badge text="Afternoon" bg="#dbeafe" color="#1e40af" />}
+                    {d.night && <Badge text="Night" bg="#ede9fe" color="#5b21b6" />}
                   </>
                 )}
 
                 {d.status === "absent" && (
-                  <Badge text="Absent" color="#ef4444" />
+                  <Badge text="Absent" bg="#fee2e2" color="#991b1b" />
                 )}
 
                 {d.status === "not_marked" && (
-                  <Badge text="Not Marked" color="#f59e0b" />
+                  <Badge text="Not Marked" bg="#fef9c3" color="#854d0e" />
                 )}
               </div>
             </div>
@@ -179,7 +148,6 @@ function StaffDashboard() {
         )}
       </div>
 
-      {/* LOGOUT */}
       <button style={{ ...secondaryBtn, marginTop: "20px" }} onClick={handleLogout}>
         🚪 Logout
       </button>
@@ -187,43 +155,60 @@ function StaffDashboard() {
   );
 }
 
-/* 🔥 REUSABLE COMPONENTS */
+/* 🔥 STYLES */
 
-const inputStyle = {
+const card = {
+  display: "flex",
+  gap: "10px",
+  flexWrap: "wrap",
+  padding: "20px",
+  borderRadius: "16px",
+  background: "rgba(255,255,255,0.7)",
+  backdropFilter: "blur(10px)",
+  boxShadow: "0 10px 30px rgba(0,0,0,0.05)"
+};
+
+const input = {
   padding: "10px",
   borderRadius: "8px",
-  border: "none",
-  background: "rgba(255,255,255,0.1)",
-  color: "#fff"
+  border: "1px solid #e2e8f0",
+  background: "#fff"
 };
 
 const primaryBtn = {
   padding: "10px 16px",
   borderRadius: "10px",
   border: "none",
-  background: "linear-gradient(135deg, #3b82f6, #6366f1)",
+  background: "#6366f1",
   color: "#fff",
-  cursor: "pointer",
-  fontWeight: "500"
+  cursor: "pointer"
 };
 
 const secondaryBtn = {
   padding: "10px 16px",
   borderRadius: "10px",
-  border: "none",
-  background: "rgba(255,255,255,0.1)",
-  color: "#fff",
+  border: "1px solid #e2e8f0",
+  background: "#fff",
   cursor: "pointer"
 };
 
-function Badge({ text, color }) {
+const row = {
+  display: "flex",
+  justifyContent: "space-between",
+  padding: "12px",
+  borderBottom: "1px solid #f1f5f9"
+};
+
+function Badge({ text, bg, color }) {
   return (
     <span
       style={{
-        background: color,
+        background: bg,
+        color: color,
         padding: "4px 10px",
         borderRadius: "999px",
-        fontSize: "12px"
+        fontSize: "12px",
+        fontWeight: "500"
       }}
     >
       {text}
