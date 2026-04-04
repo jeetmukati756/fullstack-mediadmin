@@ -6,7 +6,18 @@ const Doctors = () => {
   const [doctors, setDoctors] = useState([]);
   const [width, setWidth] = useState(window.innerWidth);
   const [loading, setLoading] = useState(true);
+const [search, setSearch] = useState("");
+const filteredDoctors = doctors.filter((doc) => {
+  const searchText = search.toLowerCase().trim();
 
+  const name = doc.name
+    .toLowerCase()
+    .replace("dr.", "")
+    .replace("dr ", "")
+    .trim();
+
+  return name.includes(searchText);
+});
   useEffect(() => {
     fetch(`${API}/api/doctors`)
       .then((res) => res.json())
@@ -64,7 +75,24 @@ const Doctors = () => {
           Highly qualified professionals dedicated to your health and well-being
         </p>
       </section>
-
+          <div style={{ textAlign: "center", marginBottom: "30px" }}>
+  <input
+    type="text"
+    placeholder="Search doctor by name..."
+    value={search}
+    onChange={(e) => setSearch(e.target.value)}
+    style={{
+      padding: "12px 20px",
+      width: "100%",
+      maxWidth: "400px",
+      borderRadius: "30px",
+      border: "1px solid #ccc",
+      outline: "none",
+      fontSize: "14px",
+      boxShadow: "0 5px 15px rgba(0,0,0,0.05)"
+    }}
+  />
+</div>
       {/* SECTION */}
       <section style={styles.section}>
         {loading ? (
@@ -81,45 +109,42 @@ const Doctors = () => {
                   : "1fr",
             }}
           >
-            {doctors.map((doc) => (
-              <div
-                key={doc.id}
-                style={{
-                  ...styles.card,
-                  padding: dynamicPadding,
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.transform =
-                    "translateY(-10px) scale(1.02)";
-                  e.currentTarget.style.boxShadow =
-                    "0 20px 50px rgba(37,99,235,0.25)";
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.transform = "none";
-                  e.currentTarget.style.boxShadow =
-                    "0 10px 30px rgba(0,0,0,0.08)";
-                }}
-              >
-                {/* IMAGE */}
-                <div style={styles.imageWrapper}>
-  {doc.image_url ? (
-    <img
-      src={doc.image_url}
-      alt={doc.name}
-      style={styles.image}
-    />
-  ) : (
-    <div style={styles.noImage}>
-      <span>Photo Not Available</span>
-    </div>
-  )}
-</div>
+            {filteredDoctors.length === 0 ? (
+  <h3 style={{ textAlign: "center" }}>No doctor found</h3>
+) : (
+  filteredDoctors.map((doc) => (
+    <div
+      key={doc.id}
+      style={{
+        ...styles.card,
+        padding: dynamicPadding,
+      }}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.transform = "translateY(-10px) scale(1.02)";
+        e.currentTarget.style.boxShadow =
+          "0 20px 50px rgba(37,99,235,0.25)";
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.transform = "none";
+        e.currentTarget.style.boxShadow = "0 10px 30px rgba(0,0,0,0.08)";
+      }}
+    >
+      <div style={styles.imageWrapper}>
+        {doc.image_url ? (
+          <img src={doc.image_url} alt={doc.name} style={styles.image} />
+        ) : (
+          <div style={styles.noImage}>
+            <span>Photo Not Available</span>
+          </div>
+        )}
+      </div>
 
-                <h3 style={styles.name}>{doc.name}</h3>
-                <p style={styles.degree}>{doc.degree}</p>
-                <p style={styles.desc}>{doc.description}</p>
-              </div>
-            ))}
+      <h3 style={styles.name}>{doc.name}</h3>
+      <p style={styles.degree}>{doc.degree}</p>
+      <p style={styles.desc}>{doc.description}</p>
+    </div>
+  ))
+)}
           </div>
         )}
       </section>
