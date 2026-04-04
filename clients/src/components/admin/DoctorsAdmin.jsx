@@ -320,48 +320,57 @@ const deleteBtn = {
                     {...provided.draggableProps}
                     {...provided.dragHandleProps}
                     style={{
-                      background: "#fff",
-                      padding: "15px",
-                      marginBottom: "15px",
-                      borderRadius: "10px",
-                      display: "flex",
-                      gap: "15px",
-                      alignItems: "center",
-                      boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
-                      ...provided.draggableProps.style
-                    }}
+  background: "#fff",
+  padding: "15px",
+  marginBottom: "15px",
+  borderRadius: "10px",
+  display: "flex",
+  flexWrap: "wrap", // 🔥 important
+  gap: "10px",
+  alignItems: "center",
+  boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
+  ...provided.draggableProps.style
+}}
                   >
                     <img
-                      src={doc.image_url}
-                      width="80"
-                      style={{ borderRadius: "8px" }}
-                    />
+  src={doc.image_url}
+  width="80"
+  style={{ borderRadius: "8px", flexShrink: 0 }}
+/>
 
-                    <div style={{ flex: 1 }}>
+                    <div style={{ flex: "1 1 120px", minWidth: "100px" }}>
                       <h4 style={{ margin: 0 }}>{doc.name}</h4>
                       <p style={{ margin: "5px 0", color: "#666" }}>
                         {doc.degree}
                       </p>
                     </div>
 
-                    <button
-                      onClick={() => handleEdit(doc)}
-                      style={editBtn}
-                    >
-                      Edit
-                    </button>
+                    <div style={{
+  display: "flex",
+  gap: "8px",
+  flexWrap: "wrap",
+  justifyContent: "flex-end",
+  flex: "1 1 100%",
+}}>
+  <button
+    onClick={() => handleEdit(doc)}
+    style={editBtn}
+  >
+    Edit
+  </button>
 
-                    <button
-  onClick={() => {
-    if (window.confirm("Delete this doctor?")) {
-      handleDelete(doc.id);
-    }
-  }}
-  style={deleteBtn}
-  disabled={deleteLoadingId === doc.id}
->
-  {deleteLoadingId === doc.id ? "Deleting..." : "Delete"}
-</button>
+  <button
+    onClick={() => {
+      if (window.confirm("Delete this doctor?")) {
+        handleDelete(doc.id);
+      }
+    }}
+    style={deleteBtn}
+    disabled={deleteLoadingId === doc.id}
+  >
+    {deleteLoadingId === doc.id ? "Deleting..." : "Delete"}
+  </button>
+</div>
                   </div>
                 )}
               </Draggable>
