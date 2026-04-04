@@ -15,27 +15,32 @@ function StaffDashboard() {
 
   const fetchData = async () => {
     if (!from || !to) return alert("Select date range");
+    if (new Date(from) > new Date(to))
+      return alert("Invalid date range");
 
     setLoading(true);
     try {
       const res = await fetch(
         `${API}/api/my-attendance?from=${from}&to=${to}`,
-        {
-          headers: { Authorization: `Bearer ${token}` }
-        }
+        { headers: { Authorization: `Bearer ${token}` } }
       );
 
       const result = await res.json();
-      setData(result);
+
+      if (!res.ok) {
+        alert(result.message || "Error");
+        setData([]);
+      } else {
+        setData(Array.isArray(result) ? result : []);
+      }
     } catch {
       alert("Error fetching data");
     }
     setLoading(false);
   };
 
-  // 🔥 Excel Download
   const downloadExcel = () => {
-    if (data.length === 0) return alert("No data");
+    if (!data.length) return alert("No data");
 
     const excelData = data.map(d => ({
       Date: new Date(d.date).toLocaleDateString("en-GB"),
@@ -51,10 +56,7 @@ function StaffDashboard() {
 
     const buffer = XLSX.write(wb, { bookType: "xlsx", type: "array" });
 
-    saveAs(
-      new Blob([buffer]),
-      `attendance_${from}_to_${to}.xlsx`
-    );
+    saveAs(new Blob([buffer]), `attendance_${from}_to_${to}.xlsx`);
   };
 
   const handleLogout = () => {
@@ -63,37 +65,83 @@ function StaffDashboard() {
   };
 
   return (
-    <div style={{ padding: "20px" }}>
+    <div
+      style={{
+        minHeight: "100vh",
+        background: "linear-gradient(135deg, #0f172a, #1e293b)",
+        color: "#fff",
+        padding: "20px"
+      }}
+    >
       <Helmet>
         <title>Staff Dashboard</title>
       </Helmet>
 
-      <h2>My Attendance</h2>
-
-      {/* 🔥 FILTER */}
-      <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
-        <input type="date" value={from} onChange={e => setFrom(e.target.value)} />
-        <input type="date" value={to} onChange={e => setTo(e.target.value)} />
-
-        <button onClick={fetchData}>🔍 Search</button>
-        <button onClick={downloadExcel}>⬇️ Excel</button>
+      {/* HEADER */}
+      <div style={{ marginBottom: "20px" }}>
+        <h1 style={{ fontSize: "28px", fontWeight: "600" }}>
+          📊 My Attendance
+        </h1>
+        <p style={{ color: "#94a3b8" }}>
+          Track your attendance easily
+        </p>
       </div>
 
-      {/* 🔥 DATA BOX */}
+      {/* FILTER CARD */}
+      <div
+        style={{
+          display: "flex",
+          gap: "10px",
+          flexWrap: "wrap",
+          padding: "20px",
+          borderRadius: "16px",
+          background: "rgba(255,255,255,0.05)",
+          backdropFilter: "blur(10px)",
+          boxShadow: "0 8px 32px rgba(0,0,0,0.3)"
+        }}
+      >
+        <input
+          type="date"
+          value={from}
+          onChange={e => setFrom(e.target.value)}
+          style={inputStyle}
+        />
+
+        <input
+          type="date"
+          value={to}
+          onChange={e => setTo(e.target.value)}
+          style={inputStyle}
+        />
+
+        <button style={primaryBtn} onClick={fetchData}>
+          🔍 Search
+        </button>
+
+        <button style={secondaryBtn} onClick={downloadExcel}>
+          ⬇️ Export
+        </button>
+      </div>
+
+      {/* DATA CARD */}
       <div
         style={{
           marginTop: "20px",
+          borderRadius: "16px",
+          padding: "20px",
+          background: "rgba(255,255,255,0.05)",
+          backdropFilter: "blur(10px)",
+          boxShadow: "0 8px 32px rgba(0,0,0,0.3)",
           maxHeight: "400px",
-          overflowY: "auto",
-          border: "1px solid #ccc",
-          borderRadius: "8px",
-          padding: "10px"
+          overflow: "auto"
         }}
       >
         {loading ? (
-          <p>Loading...</p>
+          <p style={{ textAlign: "center" }}>⏳ Loading...</p>
         ) : data.length === 0 ? (
-          <p>No data found</p>
+          <p style={{ textAlign: "center", color: "#94a3b8" }}>
+            No data found
+          </p>
         ) : (
           data.map((d, i) => (
             <div
@@ -101,29 +149,29 @@ function StaffDashboard() {
               style={{
                 display: "flex",
                 justifyContent: "space-between",
-                borderBottom: "1px solid #eee",
-                padding: "8px 0"
+                padding: "12px",
+                borderBottom: "1px solid rgba(255,255,255,0.1)"
               }}
             >
               <span>
                 {new Date(d.date).toLocaleDateString("en-GB")}
               </span>
 
-              <div style={{ display: "flex", gap: "10px" }}>
+              <div style={{ display: "flex", gap: "8px" }}>
                 {d.status === "present" && (
                   <>
-                    {d.morning && <span>Mor ✔️</span>}
-                    {d.afternoon && <span>Aft ✔️</span>}
-                    {d.night && <span>Nyt ✔️</span>}
+                    {d.morning && <Badge text="Morning" color="#22c55e" />}
+                    {d.afternoon && <Badge text="Afternoon" color="#3b82f6" />}
+                    {d.night && <Badge text="Night" color="#a855f7" />}
                   </>
                 )}
 
                 {d.status === "absent" && (
-                  <span style={{ color: "red" }}>Absent</span>
+                  <Badge text="Absent" color="#ef4444" />
                 )}
 
                 {d.status === "not_marked" && (
-                  <span style={{ color: "orange" }}>Not Marked</span>
+                  <Badge text="Not Marked" color="#f59e0b" />
                 )}
               </div>
             </div>
@@ -131,10 +179,55 @@ function StaffDashboard() {
         )}
       </div>
 
-      <button style={{ marginTop: "20px" }} onClick={handleLogout}>
-        Logout
+      {/* LOGOUT */}
+      <button style={{ ...secondaryBtn, marginTop: "20px" }} onClick={handleLogout}>
+        🚪 Logout
       </button>
     </div>
+  );
+}
+
+/* 🔥 REUSABLE COMPONENTS */
+
+const inputStyle = {
+  padding: "10px",
+  borderRadius: "8px",
+  border: "none",
+  background: "rgba(255,255,255,0.1)",
+  color: "#fff"
+};
+
+const primaryBtn = {
+  padding: "10px 16px",
+  borderRadius: "10px",
+  border: "none",
+  background: "linear-gradient(135deg, #3b82f6, #6366f1)",
+  color: "#fff",
+  cursor: "pointer",
+  fontWeight: "500"
+};
+
+const secondaryBtn = {
+  padding: "10px 16px",
+  borderRadius: "10px",
+  border: "none",
+  background: "rgba(255,255,255,0.1)",
+  color: "#fff",
+  cursor: "pointer"
+};
+
+function Badge({ text, color }) {
+  return (
+    <span
+      style={{
+        background: color,
+        padding: "4px 10px",
+        borderRadius: "999px",
+        fontSize: "12px"
+      }}
+    >
+      {text}
+    </span>
   );
 }
 
