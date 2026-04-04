@@ -75,7 +75,7 @@ const filteredDoctors = doctors.filter((doc) => {
           Highly qualified professionals dedicated to your health and well-being
         </p>
       </section>
-          <div style={{ textAlign: "center", marginBottom: "30px" }}>
+          <div style={{ textAlign: "center", marginBottom: "30px", marginTop: "20px" }}>
   <input
     type="text"
     placeholder="Search doctor by name..."
