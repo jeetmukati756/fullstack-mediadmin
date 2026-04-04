@@ -13,6 +13,7 @@ const [isOrderChanged, setIsOrderChanged] = useState(false);
   const [loading, setLoading] = useState(false);
 const [deleteLoadingId, setDeleteLoadingId] = useState(null);
 const [orderLoading, setOrderLoading] = useState(false);
+const [fetchLoading, setFetchLoading] = useState(true);
   const [form, setForm] = useState({
     name: "",
     degree: "",
@@ -21,13 +22,22 @@ const [orderLoading, setOrderLoading] = useState(false);
   const [image, setImage] = useState(null);
   const [editId, setEditId] = useState(null);
 const [search, setSearch] = useState("");
-  const fetchDoctors = async () => {
-  const res = await fetch(`${API}/api/doctors`);
-  const data = await res.json();
-  // 🔥 ensure sorted
-  data.sort((a, b) => a.order_index - b.order_index);
 
-  setDoctors(data);
+ const fetchDoctors = async () => {
+  try {
+    setFetchLoading(true); // 👈 start loading
+
+    const res = await fetch(`${API}/api/doctors`);
+    const data = await res.json();
+
+    data.sort((a, b) => a.order_index - b.order_index);
+
+    setDoctors(data);
+  } catch (err) {
+    console.error(err);
+  } finally {
+    setFetchLoading(false); // 👈 stop loading
+  }
 };
 
   useEffect(() => {
@@ -289,13 +299,15 @@ const deleteBtn = {
         {(provided) => (
           <div ref={provided.innerRef} {...provided.droppableProps}>
             {/* EMPTY STATE */}
-  {doctors.filter((doc) =>
-    doc.name.toLowerCase().includes(search.toLowerCase())
-  ).length === 0 && (
-    <p style={{ textAlign: "center", color: "#777" }}>
-      No doctors found
-    </p>
-  )}
+  {fetchLoading ? (
+  <p style={{ textAlign: "center", color: "#777" }}>
+    Loading doctors...
+  </p>
+) : filteredDoctors.length === 0 ? (
+  <p style={{ textAlign: "center", color: "#777" }}>
+    No doctors found
+  </p>
+) : null}
             {doctors.filter((doc) =>
     doc.name.toLowerCase().includes(search.toLowerCase())
   )
