@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import * as XLSX from "xlsx";
 import { saveAs } from "file-saver";
 import { Helmet } from "react-helmet-async";
@@ -42,12 +42,12 @@ function StaffDashboard() {
   const downloadExcel = () => {
     if (!data.length) return alert("No data");
 
-    const excelData = data.map(d => ({
+    const excelData = data.map((d) => ({
       Date: new Date(d.date).toLocaleDateString("en-GB"),
       Status: d.status,
       Morning: d.morning ? "✔️" : "",
       Afternoon: d.afternoon ? "✔️" : "",
-      Night: d.night ? "✔️" : ""
+      Night: d.night ? "✔️" : "",
     }));
 
     const ws = XLSX.utils.json_to_sheet(excelData);
@@ -70,7 +70,7 @@ function StaffDashboard() {
         minHeight: "100vh",
         background: "linear-gradient(135deg, #f8fafc, #e2e8f0)",
         color: "#1e293b",
-        padding: "20px"
+        padding: "20px",
       }}
     >
       <Helmet>
@@ -97,20 +97,20 @@ function StaffDashboard() {
           borderRadius: "16px",
           background: "rgba(255,255,255,0.7)",
           backdropFilter: "blur(10px)",
-          boxShadow: "0 8px 32px rgba(0,0,0,0.08)"
+          boxShadow: "0 8px 32px rgba(0,0,0,0.08)",
         }}
       >
         <input
           type="date"
           value={from}
-          onChange={e => setFrom(e.target.value)}
+          onChange={(e) => setFrom(e.target.value)}
           style={inputStyle}
         />
 
         <input
           type="date"
           value={to}
-          onChange={e => setTo(e.target.value)}
+          onChange={(e) => setTo(e.target.value)}
           style={inputStyle}
         />
 
@@ -123,78 +123,98 @@ function StaffDashboard() {
         </button>
       </div>
 
-      {/* DATA CARD */}
+      {/* DATA CARD (🔥 SAME ADMIN STYLE SCROLL) */}
       <div
         style={{
           marginTop: "20px",
           borderRadius: "16px",
-          padding: "20px",
+          padding: "15px",
           background: "rgba(255,255,255,0.7)",
           backdropFilter: "blur(10px)",
           boxShadow: "0 8px 32px rgba(0,0,0,0.08)",
-          maxHeight: "400px",
-          overflow: "auto"
         }}
       >
         {loading ? (
-          <p style={{ textAlign: "center" }}>⏳ Loading...</p>
+          <div style={{ textAlign: "center", padding: "30px" }}>
+            ⏳ Loading...
+          </div>
         ) : data.length === 0 ? (
-          <p style={{ textAlign: "center", color: "#64748b" }}>
+          <div style={{ textAlign: "center", padding: "30px", color: "#64748b" }}>
             No data found
-          </p>
+          </div>
         ) : (
-          data.map((d, i) => (
-            <div
-              key={i}
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                padding: "12px",
-                borderBottom: "1px solid #e2e8f0"
-              }}
-            >
-              <span>
-                {new Date(d.date).toLocaleDateString("en-GB")}
-              </span>
+          <div
+            style={{
+              maxHeight: "400px",
+              overflowY: "auto",
+              paddingRight: "5px",
+            }}
+          >
+            {data.map((d, i) => {
+              const formattedDate = new Date(d.date).toLocaleDateString(
+                "en-GB",
+                {
+                  day: "2-digit",
+                  month: "short",
+                  year: "numeric",
+                }
+              );
 
-              <div style={{ display: "flex", gap: "8px" }}>
-                {d.status === "present" && (
-                  <>
-                    {d.morning && <Badge text="Morning" color="#22c55e" />}
-                    {d.afternoon && <Badge text="Afternoon" color="#3b82f6" />}
-                    {d.night && <Badge text="Night" color="#a855f7" />}
-                  </>
-                )}
+              return (
+                <div
+                  key={i}
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    padding: "10px 5px",
+                    borderBottom: "1px solid #e2e8f0",
+                  }}
+                >
+                  <span>{formattedDate}</span>
 
-                {d.status === "absent" && (
-                  <Badge text="Absent" color="#ef4444" />
-                )}
+                  <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                    {d.status === "present" && (
+                      <>
+                        {d.morning && <Badge text="Morning" color="#22c55e" />}
+                        {d.afternoon && <Badge text="Afternoon" color="#3b82f6" />}
+                        {d.night && <Badge text="Night" color="#a855f7" />}
+                      </>
+                    )}
 
-                {d.status === "not_marked" && (
-                  <Badge text="Not Marked" color="#f59e0b" />
-                )}
-              </div>
-            </div>
-          ))
+                    {d.status === "absent" && (
+                      <Badge text="Absent" color="#ef4444" />
+                    )}
+
+                    {d.status === "not_marked" && (
+                      <Badge text="Not Marked" color="#f59e0b" />
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         )}
       </div>
 
       {/* LOGOUT */}
-      <button style={{ ...secondaryBtn, marginTop: "20px" }} onClick={handleLogout}>
+      <button
+        style={{ ...secondaryBtn, marginTop: "20px" }}
+        onClick={handleLogout}
+      >
         🚪 Logout
       </button>
     </div>
   );
 }
 
-/* 🔥 REUSABLE COMPONENTS */
+/* 🔥 STYLES */
 
 const inputStyle = {
   padding: "10px",
   borderRadius: "8px",
   border: "1px solid #e2e8f0",
   background: "#fff",
-  color: "#1e293b"
+  color: "#1e293b",
 };
 
 const primaryBtn = {
@@ -204,7 +224,7 @@ const primaryBtn = {
   background: "linear-gradient(135deg, #6366f1, #8b5cf6)",
   color: "#fff",
   cursor: "pointer",
-  fontWeight: "500"
+  fontWeight: "500",
 };
 
 const secondaryBtn = {
@@ -213,9 +233,10 @@ const secondaryBtn = {
   border: "1px solid #e2e8f0",
   background: "#fff",
   color: "#1e293b",
-  cursor: "pointer"
+  cursor: "pointer",
 };
 
+/* 🔥 BADGE */
 function Badge({ text, color }) {
   return (
     <span
@@ -224,7 +245,8 @@ function Badge({ text, color }) {
         color: "#fff",
         padding: "4px 10px",
         borderRadius: "999px",
-        fontSize: "12px"
+        fontSize: "12px",
+        fontWeight: "500",
       }}
     >
       {text}
