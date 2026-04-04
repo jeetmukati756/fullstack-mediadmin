@@ -192,7 +192,8 @@ const editBtn = {
   border: "none",
   padding: "6px 10px",
   borderRadius: "5px",
-  cursor: "pointer"
+  cursor: "pointer",
+  flex: "1"
 };
 
 const deleteBtn = {
@@ -201,7 +202,8 @@ const deleteBtn = {
   border: "none",
   padding: "6px 10px",
   borderRadius: "5px",
-  cursor: "pointer"
+  cursor: "pointer",
+  flex: "1"
 };
   return (
   <div style={{ padding: "20px", background: "#f5f7fb", minHeight: "100vh" }}>
