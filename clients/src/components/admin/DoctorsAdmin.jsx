@@ -10,6 +10,9 @@ export default function DoctorsAdmin() {
   const token = localStorage.getItem("token");
 const [isOrderChanged, setIsOrderChanged] = useState(false);
   const [doctors, setDoctors] = useState([]);
+  const [loading, setLoading] = useState(false);
+const [deleteLoadingId, setDeleteLoadingId] = useState(null);
+const [orderLoading, setOrderLoading] = useState(false);
   const [form, setForm] = useState({
     name: "",
     degree: "",
@@ -21,9 +24,6 @@ const [search, setSearch] = useState("");
   const fetchDoctors = async () => {
   const res = await fetch(`${API}/api/doctors`);
   const data = await res.json();
-const [loading, setLoading] = useState(false);
-const [deleteLoadingId, setDeleteLoadingId] = useState(null);
-const [orderLoading, setOrderLoading] = useState(false);
   // 🔥 ensure sorted
   data.sort((a, b) => a.order_index - b.order_index);
 
