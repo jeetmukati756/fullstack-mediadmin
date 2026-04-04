@@ -14,6 +14,7 @@ const [isOrderChanged, setIsOrderChanged] = useState(false);
 const [deleteLoadingId, setDeleteLoadingId] = useState(null);
 const [orderLoading, setOrderLoading] = useState(false);
 const [fetchLoading, setFetchLoading] = useState(true);
+const [isEditOpen, setIsEditOpen] = useState(false);
   const [form, setForm] = useState({
     name: "",
     degree: "",
@@ -84,7 +85,7 @@ fd.append("order_index", doctors.length); // 🔥 ADD THIS
     setForm({ name: "", degree: "", description: "" });
     setImage(null);
     setEditId(null);
-
+setIsEditOpen(false); // 👈 ye add kar
     fetchDoctors();
   } catch (err) {
     console.error(err);
@@ -113,13 +114,14 @@ fd.append("order_index", doctors.length); // 🔥 ADD THIS
 };
 
   const handleEdit = (doc) => {
-    setEditId(doc.id);
-    setForm({
-      name: doc.name,
-      degree: doc.degree,
-      description: doc.description
-    });
-  };
+  setEditId(doc.id);
+  setForm({
+    name: doc.name,
+    degree: doc.degree,
+    description: doc.description
+  });
+  setIsEditOpen(true); // 👈 open modal
+};
 const handleSaveOrder = async () => {
   try {
     setOrderLoading(true);
@@ -228,7 +230,7 @@ const deleteBtn = {
         marginBottom: "20px"
       }}
     >
-      <h3>{editId ? "Edit Doctor" : "Add Doctor"}</h3>
+      <h3>Add Doctor</h3>
 
       <input
         placeholder="Name"
@@ -273,13 +275,7 @@ const deleteBtn = {
       )}
 
       <button onClick={handleSubmit} style={primaryBtn} disabled={loading}>
-  {loading
-    ? editId
-      ? "Updating..."
-      : "Adding..."
-    : editId
-    ? "Update"
-    : "Add"}
+  {loading ? "Adding..." : "Add"}
 </button>
     </div>
 
@@ -374,6 +370,78 @@ const deleteBtn = {
         )}
       </Droppable>
     </DragDropContext>
+    {isEditOpen && (
+  <div style={{
+    position: "fixed",
+    top: 0,
+    left: 0,
+    width: "100%",
+    height: "100%",
+    background: "rgba(0,0,0,0.5)",
+    display: "flex",
+    justifyContent: "center",
+    alignItems: "center",
+    zIndex: 1000
+  }}>
+    <div style={{
+      background: "#fff",
+      padding: "20px",
+      borderRadius: "10px",
+      width: "400px"
+    }}>
+      <h3>Edit Doctor</h3>
+
+      <input
+        value={form.name}
+        onChange={(e) =>
+          setForm({ ...form, name: e.target.value })
+        }
+        style={inputStyle}
+      />
+
+      <input
+        value={form.degree}
+        onChange={(e) =>
+          setForm({ ...form, degree: e.target.value })
+        }
+        style={inputStyle}
+      />
+
+      <textarea
+        value={form.description}
+        onChange={(e) =>
+          setForm({ ...form, description: e.target.value })
+        }
+        style={{ ...inputStyle, height: "80px" }}
+      />
+
+      <input
+        type="file"
+        onChange={(e) => setImage(e.target.files[0])}
+      />
+
+      <button
+        onClick={handleSubmit}
+        style={primaryBtn}
+        disabled={loading}
+      >
+        {loading ? "Updating..." : "Update"}
+      </button>
+
+      <button
+        onClick={() => setIsEditOpen(false)}
+        style={{
+          marginLeft: "10px",
+          padding: "10px",
+          borderRadius: "6px",
+          border: "1px solid #ccc"
+        }}
+      >
+        Cancel
+      </button>
+    </div>
+  </div>
+)}
   </div>
 );
 }
