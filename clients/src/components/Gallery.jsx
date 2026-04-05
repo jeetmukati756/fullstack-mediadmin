@@ -83,11 +83,12 @@ function Gallery() {
 
 const styles = {
   container: {
-    padding: "40px 20px",
-    background: "linear-gradient(135deg, #f5f7fa, #e4ecf7)",
-    minHeight: "100vh",
-    textAlign: "center",
-  },
+  padding: "40px 15px",
+  background: "linear-gradient(135deg, #f5f7fa, #e4ecf7)",
+  minHeight: "100vh",
+  textAlign: "center",
+  overflowX: "hidden", // 🔥 no horizontal cut ever
+},
 
   heading: {
     fontSize: "32px",
@@ -97,10 +98,10 @@ const styles = {
   },
 
   grid: {
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))",
-    gap: "20px",
-  },
+  display: "grid",
+  gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", // 🔥 250 → 180
+  gap: "15px",
+},
 
   card: {
   position: "relative",
@@ -117,9 +118,9 @@ const styles = {
 
   image: {
   width: "100%",
-  height: "250px",
-  objectFit: "contain", // 🔥 cover → contain
-  background: "#fff",   // 🔥 empty space clean dikhe
+  height: "220px", // 🔥 thoda chota for mobile
+  objectFit: "contain",
+  background: "#fff",
 },
 
   overlay: {
