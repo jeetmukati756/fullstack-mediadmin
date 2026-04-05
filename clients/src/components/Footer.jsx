@@ -82,7 +82,6 @@ const Footer = () => {
   <li><Link to="/contact" style={styles.link}>Contact</Link></li>
   <li><Link to="/faq" style={styles.link}>Patient FAQs</Link></li>
   <li><Link to="/join" style={styles.link}>Join</Link></li>
-  <li><Link to="/gallery" style={styles.link}>Gallery</Link></li>
 </ul>
         </div>
 

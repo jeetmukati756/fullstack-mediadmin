@@ -131,24 +131,27 @@ const scrollToFooter = () => {
               Home
             </Link>
           </li>
-
+<li>
+  <Link to="/gallery" style={styles.link} onClick={() => setIsOpen(false)}>
+    Gallery
+  </Link>
+</li>
+<li>
+            <Link to="/doctors" style={styles.link} onClick={() => setIsOpen(false)}>
+              Our Experts
+            </Link>
+          </li>
+<li>
+  <Link to="/pricing" style={styles.link} onClick={() => setIsOpen(false)}>
+    Treatment Costs
+  </Link>
+</li>
           <li>
   <Link to="/features" style={styles.link} onClick={() => setIsOpen(false)}>
     Hospital Services
   </Link>
 </li>
 
-<li>
-  <Link to="/pricing" style={styles.link} onClick={() => setIsOpen(false)}>
-    Treatment Costs
-  </Link>
-</li>
-
-          <li>
-            <Link to="/doctors" style={styles.link} onClick={() => setIsOpen(false)}>
-              Our Experts
-            </Link>
-          </li>
           <li>
   <button onClick={scrollToFooter} style={styles.loginBtn}>
     More+
