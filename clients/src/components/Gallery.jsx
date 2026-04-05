@@ -5,43 +5,74 @@ const API = "https://fullstack-mediadmin.onrender.com";
 function Gallery() {
   const [images, setImages] = useState([]);
   const [selected, setSelected] = useState(null);
+  const [loading, setLoading] = useState(true); // 🔥 NEW
+  const [error, setError] = useState(null); // 🔥 NEW
 
   useEffect(() => {
     fetch(`${API}/api/gallery?sort=newest`)
       .then((res) => res.json())
-      .then((data) => setImages(data));
+      .then((data) => {
+        setImages(data);
+        setLoading(false);
+      })
+      .catch((err) => {
+        console.error(err);
+        setError("Failed to load images");
+        setLoading(false);
+      });
   }, []);
 
   return (
     <div style={styles.container}>
       <h2 style={styles.heading}>✨ Our Gallery</h2>
 
+      {/* 🔥 LOADING STATE */}
+      {loading && (
+        <div style={styles.centerBox}>
+          <p style={styles.loadingText}>Loading images...</p>
+        </div>
+      )}
+
+      {/* 🔥 ERROR STATE */}
+      {!loading && error && (
+        <div style={styles.centerBox}>
+          <p style={{ color: "red" }}>{error}</p>
+        </div>
+      )}
+
+      {/* 🔥 EMPTY STATE */}
+      {!loading && !error && images.length === 0 && (
+        <div style={styles.centerBox}>
+          <p>No images found</p>
+        </div>
+      )}
+
       {/* GRID */}
-      <div style={styles.grid}>
-        {images.map((img, i) => (
-          <div
-            key={img.id}
-            style={styles.card}
-            onClick={() => setSelected(i)}
-          >
-            <img src={img.image_url} style={styles.image} />
+      {!loading && !error && images.length > 0 && (
+        <div style={styles.grid}>
+          {images.map((img, i) => (
+            <div
+              key={img.id}
+              style={styles.card}
+              onClick={() => setSelected(i)}
+            >
+              <img src={img.image_url} style={styles.image} />
 
-            <div style={styles.overlay}>
-              <p style={styles.caption}>{img.caption}</p>
+              <div style={styles.overlay}>
+                <p style={styles.caption}>{img.caption}</p>
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
 
-      {/* 🔥 LIGHTBOX */}
+      {/* LIGHTBOX */}
       {selected !== null && (
         <div style={styles.lightbox}>
-          {/* CLOSE */}
           <span style={styles.close} onClick={() => setSelected(null)}>
             ✕
           </span>
 
-          {/* LEFT */}
           <span
             style={styles.arrowLeft}
             onClick={() =>
@@ -53,13 +84,11 @@ function Gallery() {
             ‹
           </span>
 
-          {/* IMAGE */}
           <img
             src={images[selected].image_url}
             style={styles.lightImage}
           />
 
-          {/* RIGHT */}
           <span
             style={styles.arrowRight}
             onClick={() =>
@@ -71,7 +100,6 @@ function Gallery() {
             ›
           </span>
 
-          {/* CAPTION */}
           <p style={styles.lightCaption}>
             {images[selected].caption}
           </p>
@@ -83,12 +111,12 @@ function Gallery() {
 
 const styles = {
   container: {
-  padding: "40px 10px", // 🔥 15 → 10
-  background: "linear-gradient(135deg, #f5f7fa, #e4ecf7)",
-  minHeight: "100vh",
-  textAlign: "center",
-  overflowX: "hidden",
-},
+    padding: "40px 10px",
+    background: "linear-gradient(135deg, #f5f7fa, #e4ecf7)",
+    minHeight: "100vh",
+    textAlign: "center",
+    overflowX: "hidden",
+  },
 
   heading: {
     fontSize: "32px",
@@ -97,32 +125,43 @@ const styles = {
     color: "#333",
   },
 
+  centerBox: {
+    height: "200px",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  loadingText: {
+    fontSize: "18px",
+    color: "#555",
+  },
+
   grid: {
-  display: "grid",
-  gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", // 🔥 180 bhi safe ho jayega
-  gap: "12px", // 🔥 thoda kam gap
-},
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
+    gap: "12px",
+  },
 
   card: {
-  position: "relative",
-  overflow: "hidden",
-  borderRadius: "15px",
-  cursor: "pointer",
-  boxShadow: "0 10px 25px rgba(0,0,0,0.1)",
-  transition: "transform 0.3s ease",
-  background: "#fff",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  minWidth: 0, // 🔥 MOST IMPORTANT FIX
-},
+    position: "relative",
+    overflow: "hidden",
+    borderRadius: "15px",
+    cursor: "pointer",
+    boxShadow: "0 10px 25px rgba(0,0,0,0.1)",
+    background: "#fff",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    minWidth: 0,
+  },
 
   image: {
-  width: "100%",
-  height: "200px", // 🔥 thoda aur reduce
-  objectFit: "contain",
-  background: "#fff",
-},
+    width: "100%",
+    height: "200px",
+    objectFit: "contain",
+    background: "#fff",
+  },
 
   overlay: {
     position: "absolute",
@@ -142,39 +181,38 @@ const styles = {
   },
 
   lightbox: {
-  position: "fixed",
-  top: 0,
-  left: 0,
-  width: "100%",
-  height: "100%",
-  background: "rgba(0,0,0,0.95)",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  flexDirection: "column",
-  zIndex: 9999, // 🔥 FIX (navbar se upar)
-},
+    position: "fixed",
+    top: 0,
+    left: 0,
+    width: "100%",
+    height: "100%",
+    background: "rgba(0,0,0,0.95)",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    flexDirection: "column",
+    zIndex: 9999,
+  },
 
   lightImage: {
-  maxWidth: "95%",
-  maxHeight: "85%",
-  objectFit: "contain", // 🔥 ensure no crop fullscreen me bhi
-  borderRadius: "10px",
-},
+    maxWidth: "95%",
+    maxHeight: "85%",
+    objectFit: "contain",
+    borderRadius: "10px",
+  },
 
   close: {
-  position: "fixed", // 🔥 absolute se fixed kr diya
-  top: "20px",
-  right: "20px",
-  fontSize: "28px",
-  color: "#fff",
-  background: "rgba(0,0,0,0.6)", // 🔥 visible bg
-  padding: "8px 14px",
-  borderRadius: "50%",
-  cursor: "pointer",
-  zIndex: 10000, // 🔥 sabse upar
-  backdropFilter: "blur(5px)",
-},
+    position: "fixed",
+    top: "20px",
+    right: "20px",
+    fontSize: "28px",
+    color: "#fff",
+    background: "rgba(0,0,0,0.6)",
+    padding: "8px 14px",
+    borderRadius: "50%",
+    cursor: "pointer",
+    zIndex: 10000,
+  },
 
   arrowLeft: {
     position: "absolute",
@@ -197,12 +235,5 @@ const styles = {
     marginTop: "15px",
   },
 };
-
-/* 🔥 HOVER EFFECTS (IMPORTANT) */
-styles.card[":hover"] = {
-  transform: "scale(1.05)",
-};
-
-styles.card[":hover"] = styles.card;
 
 export default Gallery;
