@@ -90,6 +90,75 @@ useEffect(() => {
           </p>
         </div>
       </section>
+      {/* MISSION VISION VALUES */}
+      <section style={styles.mvvSection}>
+        <div
+          style={{
+            ...styles.mvvGrid,
+            gridTemplateColumns:
+              width > 992
+                ? "repeat(3, 1fr)"
+                : width > 600
+                ? "repeat(2, 1fr)"
+                : "1fr",
+            gap: width <= 300 ? "20px" : "40px",
+          }}
+        >
+          {/* CARD */}
+          {[
+            {
+              title: "🎯 Our Mission",
+              content:
+                "To provide high-quality, affordable healthcare services that improve lives.",
+            },
+            {
+              title: "🌟 Our Vision",
+              content:
+                "To become the most trusted healthcare provider recognized for excellence.",
+            },
+          ].map((item, i) => (
+            <div
+              key={i}
+              style={{
+                ...styles.card,
+                padding: dynamicCardPadding,
+              }}
+              onMouseEnter={(e) => {
+                if (width > 500) {
+                  e.currentTarget.style.transform =
+                    "translateY(-10px) scale(1.02)";
+                  e.currentTarget.style.boxShadow =
+                    "0 25px 60px rgba(37,99,235,0.25)";
+                }
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.transform = "none";
+                e.currentTarget.style.boxShadow =
+                  "0 15px 40px rgba(0,0,0,0.08)";
+              }}
+            >
+              <h3 style={styles.cardTitle}>{item.title}</h3>
+              <p>{item.content}</p>
+            </div>
+          ))}
+
+          {/* VALUES CARD */}
+          <div
+            style={{
+              ...styles.card,
+              padding: dynamicCardPadding,
+            }}
+          >
+            <h3 style={styles.cardTitle}>💡 Our Core Values</h3>
+            <ul style={styles.list}>
+              <li>Compassion & Respect</li>
+              <li>Patient-Centered Care</li>
+              <li>Integrity & Transparency</li>
+              <li>Continuous Improvement</li>
+            </ul>
+          </div>
+        </div>
+      </section>
 <section style={{ padding: "60px 20px" }}>
   <h2 style={{ textAlign: "center", marginBottom: "30px" }}>
     Our Contributors
@@ -160,76 +229,6 @@ useEffect(() => {
 )}
   </div>
 </section>
-      {/* MISSION VISION VALUES */}
-      <section style={styles.mvvSection}>
-        <div
-          style={{
-            ...styles.mvvGrid,
-            gridTemplateColumns:
-              width > 992
-                ? "repeat(3, 1fr)"
-                : width > 600
-                ? "repeat(2, 1fr)"
-                : "1fr",
-            gap: width <= 300 ? "20px" : "40px",
-          }}
-        >
-          {/* CARD */}
-          {[
-            {
-              title: "🎯 Our Mission",
-              content:
-                "To provide high-quality, affordable healthcare services that improve lives.",
-            },
-            {
-              title: "🌟 Our Vision",
-              content:
-                "To become the most trusted healthcare provider recognized for excellence.",
-            },
-          ].map((item, i) => (
-            <div
-              key={i}
-              style={{
-                ...styles.card,
-                padding: dynamicCardPadding,
-              }}
-              onMouseEnter={(e) => {
-                if (width > 500) {
-                  e.currentTarget.style.transform =
-                    "translateY(-10px) scale(1.02)";
-                  e.currentTarget.style.boxShadow =
-                    "0 25px 60px rgba(37,99,235,0.25)";
-                }
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.transform = "none";
-                e.currentTarget.style.boxShadow =
-                  "0 15px 40px rgba(0,0,0,0.08)";
-              }}
-            >
-              <h3 style={styles.cardTitle}>{item.title}</h3>
-              <p>{item.content}</p>
-            </div>
-          ))}
-
-          {/* VALUES CARD */}
-          <div
-            style={{
-              ...styles.card,
-              padding: dynamicCardPadding,
-            }}
-          >
-            <h3 style={styles.cardTitle}>💡 Our Core Values</h3>
-            <ul style={styles.list}>
-              <li>Compassion & Respect</li>
-              <li>Patient-Centered Care</li>
-              <li>Integrity & Transparency</li>
-              <li>Continuous Improvement</li>
-            </ul>
-          </div>
-        </div>
-      </section>
-
       {/* CTA */}
       <section
         style={{
