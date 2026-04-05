@@ -22,6 +22,7 @@ function AdminDashboard() {
     { name: "Register User", path: "/admin/register" },
     { name: "View Attendance", path: "/admin/view-attendance" },
     { name: "Gallery", path: "/admin/gallery" },
+    { name: "Contributors", path: "/admin/contributors" },
   ];
 
   return (
@@ -46,8 +47,8 @@ function AdminDashboard() {
           border-right: 1px solid rgba(255,255,255,0.4);
           box-shadow: 0 10px 30px rgba(0,0,0,0.1);
           box-sizing: border-box;
-
-          /* scrollbar */
+          height: 100vh;        
+          overflow-y: auto;
           scrollbar-width: thin;
           scrollbar-color: #6366f1 #e2e8f0;
         }
