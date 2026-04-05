@@ -136,18 +136,18 @@ const styles = {
   },
 
   lightbox: {
-    position: "fixed",
-    top: 0,
-    left: 0,
-    width: "100%",
-    height: "100%",
-    background: "rgba(0,0,0,0.95)",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    flexDirection: "column",
-    zIndex: 999,
-  },
+  position: "fixed",
+  top: 0,
+  left: 0,
+  width: "100%",
+  height: "100%",
+  background: "rgba(0,0,0,0.95)",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  flexDirection: "column",
+  zIndex: 9999, // 🔥 FIX (navbar se upar)
+},
 
   lightImage: {
     maxWidth: "90%",
@@ -157,13 +157,18 @@ const styles = {
   },
 
   close: {
-    position: "absolute",
-    top: "20px",
-    right: "30px",
-    fontSize: "30px",
-    color: "#fff",
-    cursor: "pointer",
-  },
+  position: "fixed", // 🔥 absolute se fixed kr diya
+  top: "20px",
+  right: "20px",
+  fontSize: "28px",
+  color: "#fff",
+  background: "rgba(0,0,0,0.6)", // 🔥 visible bg
+  padding: "8px 14px",
+  borderRadius: "50%",
+  cursor: "pointer",
+  zIndex: 10000, // 🔥 sabse upar
+  backdropFilter: "blur(5px)",
+},
 
   arrowLeft: {
     position: "absolute",
