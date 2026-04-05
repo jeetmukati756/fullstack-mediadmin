@@ -193,38 +193,46 @@ fetchData();
         </p>
       ) : (
         contributors.map((c) => (
-          <div
-            key={c.id}
-            style={{
-              background: "#fff",
-              padding: "15px",
-              marginBottom: "15px",
-              borderRadius: "10px",
-              display: "flex",
-              flexWrap: "wrap",
-              gap: "10px",
-              alignItems: "center",
-              justifyContent: "space-between",
-              boxShadow: "0 2px 8px rgba(0,0,0,0.1)"
-            }}
-          >
-            <div style={{ flex: "1" }}>
-              <h4 style={{ margin: 0 }}>{c.name}</h4>
-            </div>
+  <div
+    key={c.id}
+    style={{
+      background: "#fff",
+      padding: "15px",
+      marginBottom: "15px",
+      borderRadius: "10px",
+      display: "flex",
+      flexWrap: "wrap",
+      gap: "10px",
+      alignItems: "center",
+      justifyContent: "space-between",
+      boxShadow: "0 2px 8px rgba(0,0,0,0.1)"
+    }}
+  >
+    {/* 🔥 IMAGE ADD KAR */}
+    <img
+  src={c.image_url || "https://via.placeholder.com/80"}
+  onError={(e) => (e.target.src = "https://via.placeholder.com/80")}
+  width="80"
+  style={{ borderRadius: "8px", flexShrink: 0 }}
+/>
 
-            <button
-              onClick={() => {
-                if (window.confirm("Delete this contributor?")) {
-                  handleDelete(c.id);
-                }
-              }}
-              style={deleteBtn}
-              disabled={deleteLoadingId === c.id}
-            >
-              {deleteLoadingId === c.id ? "Deleting..." : "Delete"}
-            </button>
-          </div>
-        ))
+    <div style={{ flex: "1" }}>
+      <h4 style={{ margin: 0 }}>{c.name}</h4>
+    </div>
+
+    <button
+      onClick={() => {
+        if (window.confirm("Delete this contributor?")) {
+          handleDelete(c.id);
+        }
+      }}
+      style={deleteBtn}
+      disabled={deleteLoadingId === c.id}
+    >
+      {deleteLoadingId === c.id ? "Deleting..." : "Delete"}
+    </button>
+  </div>
+))
       )}
     </div>
   );
