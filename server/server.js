@@ -536,7 +536,7 @@ const upload = multer({
     cb(null, true);
   },
   limits: {
-  fileSize: 2 * 1024 * 1024,
+  fileSize: 5 * 1024 * 1024,
   files: 1
 },
 });
@@ -560,7 +560,7 @@ const doctorUpload = multer({
     cb(null, true);
   },
   limits: {
-    fileSize: 2 * 1024 * 1024
+    fileSize: 5 * 1024 * 1024
   }
 }); 
 /* ---------------- DOCTORS ---------------- */
@@ -771,7 +771,7 @@ const galleryUpload = multer({
     cb(null, true);
   },
   limits: {
-    fileSize: 2 * 1024 * 1024
+    fileSize: 5 * 1024 * 1024
   }
 });
 
