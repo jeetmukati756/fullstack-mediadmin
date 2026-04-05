@@ -142,40 +142,48 @@ function AdminDashboard() {
     text-align: center;
   }
 }
-        /* ✅ MOBILE FIX */
         @media (max-width: 768px) {
-          .dashboard {
-            flex-direction: column;
-          }
+  .dashboard {
+    flex-direction: column;
+  }
 
-          .sidebar {
-            width: 100%;
-            display: flex;
-            flex-direction: row;
-            overflow-x: auto;
-            padding: 10px 0; /* ❗ no side padding → no gap */
-            gap: 0;
-            border-right: none;
-            border-bottom: 1px solid rgba(255,255,255,0.4);
-          }
+  .sidebar {
+    width: 100%;
+    display: flex;
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden; /* 🔥 ADD */
+    padding: 10px 0;
+    gap: 0;
+    border-right: none;
+    border-bottom: 1px solid rgba(255,255,255,0.4);
+  }
 
-          .logo {
-            display: none;
-          }
+  .logo {
+    display: none;
+  }
 
-          .menu-item {
-            flex: 0 0 auto;
-            margin-left: 10px; /* spacing handled here */
-            padding: 10px 14px;
-            font-size: 14px;
-            border-radius: 20px;
-            white-space: nowrap;
-          }
+  .menu-item {
+    flex: 0 0 auto;
+    margin-left: 10px;
+    padding: 8px 12px;      /* 🔥 REDUCE */
+    font-size: 14px;
+    border-radius: 20px;
+    white-space: nowrap;
+    line-height: 1;         /* 🔥 ADD */
+    display: flex;          /* 🔥 ADD */
+    align-items: center;    /* 🔥 ADD */
+  }
 
-          .content {
-            padding: 15px;
-          }
-        }
+  .active {
+    padding: 8px 12px;      /* 🔥 SAME AS menu-item */
+    line-height: 1;
+  }
+
+  .content {
+    padding: 15px;
+  }
+}
       `}</style>
 
       <div className="dashboard">
