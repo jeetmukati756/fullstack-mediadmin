@@ -599,11 +599,12 @@ app.post(
       const { name, degree, description, order_index } = req.body;
 
       const image_url = req.file?.path || null;
+const public_id = req.file?.filename || null;
 
 await pool.query(
-  `INSERT INTO doctors (name, degree, description, image_url, order_index)
-   VALUES ($1,$2,$3,$4,$5)`,
-  [name, degree, description, image_url, order_index || 0]
+  `INSERT INTO doctors (name, degree, description, image_url, public_id, order_index)
+   VALUES ($1,$2,$3,$4,$5,$6)`,
+  [name, degree, description, image_url, public_id, order_index || 0]
 );
 
       res.json({ message: "Doctor added" });
@@ -625,9 +626,28 @@ app.delete("/api/doctors/:id",
     try {
       const id = req.params.id;
 
+      // 🔥 get public_id first
+      const result = await pool.query(
+        "SELECT public_id FROM doctors WHERE id=$1",
+        [id]
+      );
+
+      if (result.rows.length === 0) {
+        return res.status(404).json({ message: "Doctor not found" });
+      }
+
+      const public_id = result.rows[0].public_id;
+
+      // 🔥 delete from cloudinary
+      if (public_id) {
+        await cloudinary.uploader.destroy(public_id);
+      }
+
+      // 🔥 delete from DB
       await pool.query("DELETE FROM doctors WHERE id=$1", [id]);
 
-      res.json({ message: "Deleted" });
+      res.json({ message: "Deleted successfully" });
+
     } catch (err) {
       console.error(err);
       res.status(500).json({ message: "Server error" });
@@ -685,25 +705,40 @@ app.put("/api/doctors/:id",
   async (req, res) => {
     try {
       const id = req.params.id;
-      const { name, degree, description, order_index } = req.body;
+const { name, degree, description, order_index } = req.body;
 
-      let image_url = req.file?.path || null;
+const existing = await pool.query(
+  "SELECT public_id FROM doctors WHERE id=$1",
+  [id]
+);
 
-      if (req.file) {
-        image_url = req.file.path;
-      }
+let public_id = existing.rows[0]?.public_id || null;
+let image_url = null;
 
-      if (image_url) {
-        await pool.query(
-          `UPDATE doctors SET name=$1, degree=$2, description=$3, image_url=$4, order_index=$5 WHERE id=$6`,
-          [name, degree, description, image_url, order_index || 0, id]
-        );
-      } else {
-        await pool.query(
-          `UPDATE doctors SET name=$1, degree=$2, description=$3, order_index=$4 WHERE id=$5`,
-          [name, degree, description, order_index || 0, id]
-        );
-      }
+if (req.file) {
+  // 🔥 delete old image if exists
+  if (public_id) {
+    await cloudinary.uploader.destroy(public_id);
+  }
+
+  image_url = req.file.path;
+  public_id = req.file.filename;
+
+  await pool.query(
+    `UPDATE doctors 
+     SET name=$1, degree=$2, description=$3, image_url=$4, public_id=$5, order_index=$6 
+     WHERE id=$7`,
+    [name, degree, description, image_url, public_id, order_index || 0, id]
+  );
+
+} else {
+  await pool.query(
+    `UPDATE doctors 
+     SET name=$1, degree=$2, description=$3, order_index=$4 
+     WHERE id=$5`,
+    [name, degree, description, order_index || 0, id]
+  );
+}
 
       res.json({ message: "Doctor updated" });
     } catch (err) {
