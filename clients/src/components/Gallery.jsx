@@ -103,20 +103,24 @@ const styles = {
   },
 
   card: {
-    position: "relative",
-    overflow: "hidden",
-    borderRadius: "15px",
-    cursor: "pointer",
-    boxShadow: "0 10px 25px rgba(0,0,0,0.1)",
-    transition: "transform 0.3s ease",
-  },
+  position: "relative",
+  overflow: "hidden",
+  borderRadius: "15px",
+  cursor: "pointer",
+  boxShadow: "0 10px 25px rgba(0,0,0,0.1)",
+  transition: "transform 0.3s ease",
+  background: "#fff", // 🔥 add this
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+},
 
   image: {
-    width: "100%",
-    height: "250px",
-    objectFit: "cover",
-    transition: "transform 0.5s ease",
-  },
+  width: "100%",
+  height: "250px",
+  objectFit: "contain", // 🔥 cover → contain
+  background: "#fff",   // 🔥 empty space clean dikhe
+},
 
   overlay: {
     position: "absolute",
@@ -150,11 +154,11 @@ const styles = {
 },
 
   lightImage: {
-    maxWidth: "90%",
-    maxHeight: "70%",
-    borderRadius: "10px",
-    boxShadow: "0 0 20px rgba(255,255,255,0.2)",
-  },
+  maxWidth: "95%",
+  maxHeight: "85%",
+  objectFit: "contain", // 🔥 ensure no crop fullscreen me bhi
+  borderRadius: "10px",
+},
 
   close: {
   position: "fixed", // 🔥 absolute se fixed kr diya
