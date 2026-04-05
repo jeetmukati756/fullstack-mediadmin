@@ -127,29 +127,27 @@ function GalleryAdmin() {
           margin-bottom: 25px;
         }
 
-        .upload-box input[type="file"] {
-          flex: 1;
-          min-width: 120px;
-        }
-
-        .upload-box input[type="text"] {
-          flex: 2;
-          min-width: 120px;
-          padding: 10px;
-          border-radius: 10px;
-          border: 1px solid #ddd;
-        }
+        .upload-box input[type="file"],
+.upload-box input[type="text"] {
+  flex: 1 1 100%;
+  min-width: 0;   /* 🔥 important fix */
+  width: 100%;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid #ddd;
+}
 
         .upload-box button {
-          padding: 10px 16px;
-          border: none;
-          border-radius: 10px;
-          background: linear-gradient(135deg, #4facfe, #00f2fe);
-          color: white;
-          cursor: pointer;
-          font-weight: 500;
-          transition: 0.3s;
-        }
+  flex: 1 1 100%;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #4facfe, #00f2fe);
+  color: white;
+  cursor: pointer;
+  font-weight: 500;
+  transition: 0.3s;
+}
 
         .upload-box button:hover {
           transform: translateY(-2px);
@@ -198,7 +196,16 @@ function GalleryAdmin() {
           cursor: pointer;
           font-size: 13px;
         }
+@media (max-width: 230px) {
+  .upload-box {
+    flex-direction: column;
+  }
 
+  .upload-box input,
+  .upload-box button {
+    width: 100%;
+  }
+}
         /* 🔥 180px responsive fix */
         @media (max-width: 200px) {
           .title {
