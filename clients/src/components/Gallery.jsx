@@ -5,112 +5,193 @@ const API = "https://fullstack-mediadmin.onrender.com";
 function Gallery() {
   const [images, setImages] = useState([]);
   const [selected, setSelected] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
 
   useEffect(() => {
     fetch(`${API}/api/gallery?sort=newest`)
       .then((res) => res.json())
-      .then((data) => {
-        setImages(data || []);
-        setLoading(false);
-      })
-      .catch(() => {
-        setError("Failed to load images");
-        setLoading(false);
-      });
+      .then((data) => setImages(data));
   }, []);
 
-  const nextImage = () => {
-    setSelected((prev) => (prev + 1) % images.length);
-  };
-
-  const prevImage = () => {
-    setSelected((prev) => (prev - 1 + images.length) % images.length);
-  };
-
   return (
-    <div className="min-h-screen bg-gray-100 px-4 py-10">
-      <h2 className="text-3xl font-bold text-center mb-8 text-gray-800">
-        Gallery
-      </h2>
+    <div style={styles.container}>
+      <h2 style={styles.heading}>✨ Our Gallery</h2>
 
-      {/* 🔥 LOADING */}
-      {loading && (
-        <p className="text-center text-gray-500">Loading images...</p>
-      )}
-
-      {/* ❌ ERROR */}
-      {error && (
-        <p className="text-center text-red-500">{error}</p>
-      )}
-
-      {/* 🖼️ GRID */}
-      <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+      {/* GRID */}
+      <div style={styles.grid}>
         {images.map((img, i) => (
           <div
             key={img.id}
-            className="bg-white rounded-2xl shadow-md overflow-hidden group hover:shadow-xl transition duration-300"
+            style={styles.card}
+            onClick={() => setSelected(i)}
           >
-            <div className="overflow-hidden">
-              <img
-                src={img.image_url}
-                alt={img.caption || "gallery"}
-                onClick={() => setSelected(i)}
-                className="w-full h-52 object-cover cursor-pointer transform group-hover:scale-110 transition duration-300"
-              />
-            </div>
+            <img src={img.image_url} style={styles.image} />
 
-            <p className="p-3 text-sm text-gray-600 text-center">
-              {img.caption || "No caption"}
-            </p>
+            <div style={styles.overlay}>
+              <p style={styles.caption}>{img.caption}</p>
+            </div>
           </div>
         ))}
       </div>
 
       {/* 🔥 LIGHTBOX */}
-      {selected !== null && images[selected] && (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50">
-
+      {selected !== null && (
+        <div style={styles.lightbox}>
           {/* CLOSE */}
-          <span
-            onClick={() => setSelected(null)}
-            className="absolute top-5 right-8 text-white text-4xl cursor-pointer hover:text-red-400"
-          >
+          <span style={styles.close} onClick={() => setSelected(null)}>
             ✕
           </span>
 
-          {/* PREV */}
-          <button
-            onClick={prevImage}
-            className="absolute left-5 text-white text-4xl hover:scale-125 transition"
+          {/* LEFT */}
+          <span
+            style={styles.arrowLeft}
+            onClick={() =>
+              setSelected((prev) =>
+                prev === 0 ? images.length - 1 : prev - 1
+              )
+            }
           >
             ‹
-          </button>
+          </span>
 
           {/* IMAGE */}
           <img
             src={images[selected].image_url}
-            alt="preview"
-            className="max-h-[85%] max-w-[90%] rounded-xl shadow-lg"
+            style={styles.lightImage}
           />
 
-          {/* NEXT */}
-          <button
-            onClick={nextImage}
-            className="absolute right-5 text-white text-4xl hover:scale-125 transition"
+          {/* RIGHT */}
+          <span
+            style={styles.arrowRight}
+            onClick={() =>
+              setSelected((prev) =>
+                prev === images.length - 1 ? 0 : prev + 1
+              )
+            }
           >
             ›
-          </button>
+          </span>
 
           {/* CAPTION */}
-          <p className="absolute bottom-10 text-white text-sm bg-black/50 px-4 py-2 rounded">
-            {images[selected].caption || "No caption"}
+          <p style={styles.lightCaption}>
+            {images[selected].caption}
           </p>
         </div>
       )}
     </div>
   );
 }
+
+const styles = {
+  container: {
+    padding: "40px 20px",
+    background: "linear-gradient(135deg, #f5f7fa, #e4ecf7)",
+    minHeight: "100vh",
+    textAlign: "center",
+  },
+
+  heading: {
+    fontSize: "32px",
+    marginBottom: "30px",
+    fontWeight: "bold",
+    color: "#333",
+  },
+
+  grid: {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))",
+    gap: "20px",
+  },
+
+  card: {
+    position: "relative",
+    overflow: "hidden",
+    borderRadius: "15px",
+    cursor: "pointer",
+    boxShadow: "0 10px 25px rgba(0,0,0,0.1)",
+    transition: "transform 0.3s ease",
+  },
+
+  image: {
+    width: "100%",
+    height: "250px",
+    objectFit: "cover",
+    transition: "transform 0.5s ease",
+  },
+
+  overlay: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    width: "100%",
+    background: "linear-gradient(to top, rgba(0,0,0,0.7), transparent)",
+    color: "#fff",
+    padding: "15px",
+    opacity: 0,
+    transition: "0.3s",
+  },
+
+  caption: {
+    margin: 0,
+    fontSize: "14px",
+  },
+
+  lightbox: {
+    position: "fixed",
+    top: 0,
+    left: 0,
+    width: "100%",
+    height: "100%",
+    background: "rgba(0,0,0,0.95)",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    flexDirection: "column",
+    zIndex: 999,
+  },
+
+  lightImage: {
+    maxWidth: "90%",
+    maxHeight: "70%",
+    borderRadius: "10px",
+    boxShadow: "0 0 20px rgba(255,255,255,0.2)",
+  },
+
+  close: {
+    position: "absolute",
+    top: "20px",
+    right: "30px",
+    fontSize: "30px",
+    color: "#fff",
+    cursor: "pointer",
+  },
+
+  arrowLeft: {
+    position: "absolute",
+    left: "30px",
+    fontSize: "40px",
+    color: "#fff",
+    cursor: "pointer",
+  },
+
+  arrowRight: {
+    position: "absolute",
+    right: "30px",
+    fontSize: "40px",
+    color: "#fff",
+    cursor: "pointer",
+  },
+
+  lightCaption: {
+    color: "#ddd",
+    marginTop: "15px",
+  },
+};
+
+/* 🔥 HOVER EFFECTS (IMPORTANT) */
+styles.card[":hover"] = {
+  transform: "scale(1.05)",
+};
+
+styles.card[":hover"] = styles.card;
 
 export default Gallery;
