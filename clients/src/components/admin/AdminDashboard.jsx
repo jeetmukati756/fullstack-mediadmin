@@ -164,21 +164,25 @@ function AdminDashboard() {
   }
 
   .menu-item {
-    flex: 0 0 auto;
-    margin-left: 10px;
-    padding: 8px 12px;      /* 🔥 REDUCE */
-    font-size: 14px;
-    border-radius: 20px;
-    white-space: nowrap;
-    line-height: 1;         /* 🔥 ADD */
-    display: flex;          /* 🔥 ADD */
-    align-items: center;    /* 🔥 ADD */
-  }
+  flex: 0 0 auto;
+  margin-left: 10px;
+  padding: 8px 12px;
+  font-size: 14px;
+  border-radius: 20px;
+  white-space: nowrap;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  height: 32px; /* 🔥 */
+}
 
-  .active {
-    padding: 8px 12px;      /* 🔥 SAME AS menu-item */
-    line-height: 1;
-  }
+.active {
+  padding: 8px 12px !important;
+  line-height: 1 !important;
+  display: flex !important;
+  align-items: center !important;
+  height: 32px !important; /* 🔥 SAME HEIGHT */
+}
 
   .content {
     padding: 15px;
