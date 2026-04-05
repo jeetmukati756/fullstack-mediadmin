@@ -103,11 +103,12 @@ function GalleryAdmin() {
       {/* CSS */}
       <style>{`
         .admin-container {
-          padding: 20px;
-          font-family: sans-serif;
-          background: #f5f7fb;
-          min-height: 100vh;
-        }
+  padding: clamp(8px, 3vw, 20px);  /* 🔥 smart responsive padding */
+  font-family: sans-serif;
+  background: #f5f7fb;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
 
         .title {
           font-size: 28px;
@@ -154,10 +155,10 @@ function GalleryAdmin() {
         }
 
         .grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-          gap: 15px;
-        }
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+}
 
         .card {
           border-radius: 16px;
@@ -196,6 +197,12 @@ function GalleryAdmin() {
           cursor: pointer;
           font-size: 13px;
         }
+          @media (max-width: 250px) {
+  .grid {
+    grid-template-columns: 1fr;
+    gap: 6px;   /* 🔥 reduce spacing */
+  }
+}
 @media (max-width: 230px) {
   .upload-box {
     flex-direction: column;
