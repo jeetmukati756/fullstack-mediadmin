@@ -83,11 +83,11 @@ function Gallery() {
 
 const styles = {
   container: {
-  padding: "40px 15px",
+  padding: "40px 10px", // 🔥 15 → 10
   background: "linear-gradient(135deg, #f5f7fa, #e4ecf7)",
   minHeight: "100vh",
   textAlign: "center",
-  overflowX: "hidden", // 🔥 no horizontal cut ever
+  overflowX: "hidden",
 },
 
   heading: {
@@ -99,8 +99,8 @@ const styles = {
 
   grid: {
   display: "grid",
-  gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", // 🔥 250 → 180
-  gap: "15px",
+  gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", // 🔥 180 bhi safe ho jayega
+  gap: "12px", // 🔥 thoda kam gap
 },
 
   card: {
@@ -110,15 +110,16 @@ const styles = {
   cursor: "pointer",
   boxShadow: "0 10px 25px rgba(0,0,0,0.1)",
   transition: "transform 0.3s ease",
-  background: "#fff", // 🔥 add this
+  background: "#fff",
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
+  minWidth: 0, // 🔥 MOST IMPORTANT FIX
 },
 
   image: {
   width: "100%",
-  height: "220px", // 🔥 thoda chota for mobile
+  height: "200px", // 🔥 thoda aur reduce
   objectFit: "contain",
   background: "#fff",
 },
