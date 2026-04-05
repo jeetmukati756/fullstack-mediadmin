@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 export default function ContributorsAdmin() {
   const API = "https://fullstack-mediadmin.onrender.com";
   const token = localStorage.getItem("token");
-
+const [preview, setPreview] = useState(null);
   const [contributors, setContributors] = useState([]);
   const [name, setName] = useState("");
   const [image, setImage] = useState(null);
@@ -25,8 +25,15 @@ export default function ContributorsAdmin() {
   };
 
   useEffect(() => {
-    fetchData();
-  }, []);
+  fetchData();
+}, []);
+
+// 🔥 YAHAN ADD KAR
+useEffect(() => {
+  return () => {
+    if (preview) URL.revokeObjectURL(preview);
+  };
+}, [preview]);
 
   const handleAdd = async () => {
     if (!name) return alert("Name required");
@@ -47,8 +54,9 @@ export default function ContributorsAdmin() {
       });
 
       setName("");
-      setImage(null);
-      fetchData();
+setImage(null);
+setPreview(null); // 🔥 YE ADD KAR
+fetchData();
     } catch (err) {
       alert("Error adding contributor");
     } finally {
@@ -146,20 +154,28 @@ export default function ContributorsAdmin() {
 
           <input
             type="file"
-            onChange={(e) => setImage(e.target.files[0])}
+            onChange={(e) => {
+  const file = e.target.files[0];
+  setImage(file);
+
+  if (file) {
+    setPreview(URL.createObjectURL(file));
+  }
+  e.target.value = null;
+}}
             style={{ display: "none" }}
           />
         </label>
 
         {/* IMAGE PREVIEW */}
-        {image && (
-          <img
-            src={URL.createObjectURL(image)}
-            alt="preview"
-            width="80"
-            style={{ marginTop: "10px", borderRadius: "6px" }}
-          />
-        )}
+        {preview && (
+  <img
+    src={preview}
+    alt="preview"
+    width="80"
+    style={{ marginTop: "10px", borderRadius: "6px" }}
+  />
+)}
 
         <button onClick={handleAdd} style={primaryBtn} disabled={loading}>
           {loading ? "Adding..." : "Add"}
