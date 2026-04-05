@@ -747,7 +747,109 @@ if (req.file) {
     }
   }
 );
+const contributorStorage = new CloudinaryStorage({
+  cloudinary: cloudinary,
+  params: async () => {
+    return {
+      folder: "contributors",
+      resource_type: "image"
+    };
+  }
+});
 
+const contributorUpload = multer({
+  storage: contributorStorage,
+  fileFilter: (req, file, cb) => {
+    if (!file.mimetype.startsWith("image/")) {
+      return cb(new Error("Only images allowed"), false);
+    }
+    cb(null, true);
+  },
+  limits: {
+    fileSize: 5 * 1024 * 1024
+  }
+});
+app.get("/api/contributors", async (req, res) => {
+  try {
+    const result = await pool.query(
+      "SELECT * FROM contributors ORDER BY id DESC"
+    );
+    res.json(result.rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Server error" });
+  }
+});
+app.post(
+  "/api/contributors",
+  authenticateToken,
+  (req, res, next) => {
+    if (req.user.role !== "admin") {
+      return res.status(403).json({ message: "Admin only" });
+    }
+    next();
+  },
+  (req, res, next) => {
+    contributorUpload.single("image")(req, res, function (err) {
+      if (err) return res.status(400).json({ message: err.message });
+      next();
+    });
+  },
+  async (req, res) => {
+    try {
+      const { name } = req.body;
+
+      const image_url = req.file?.path || null;
+      const public_id = req.file?.filename || null;
+
+      await pool.query(
+        `INSERT INTO contributors (name, image_url, public_id)
+         VALUES ($1,$2,$3)`,
+        [name, image_url, public_id]
+      );
+
+      res.json({ message: "Contributor added" });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Server error" });
+    }
+  }
+);
+app.delete("/api/contributors/:id",
+  authenticateToken,
+  async (req, res) => {
+
+    if (req.user.role !== "admin") {
+      return res.status(403).json({ message: "Admin only" });
+    }
+
+    try {
+      const id = req.params.id;
+
+      const result = await pool.query(
+        "SELECT public_id FROM contributors WHERE id=$1",
+        [id]
+      );
+
+      if (result.rows.length === 0) {
+        return res.status(404).json({ message: "Not found" });
+      }
+
+      const public_id = result.rows[0].public_id;
+
+      if (public_id) {
+        await cloudinary.uploader.destroy(public_id);
+      }
+
+      await pool.query("DELETE FROM contributors WHERE id=$1", [id]);
+
+      res.json({ message: "Deleted" });
+
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Server error" });
+    }
+});
 
 /* ---------------- GALLERY ---------------- */
 

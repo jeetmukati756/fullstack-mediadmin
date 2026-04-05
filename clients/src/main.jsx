@@ -31,6 +31,7 @@ import ViewAttendance from "./components/admin/ViewAttendance";
 import DoctorsAdmin from "./components/admin/DoctorsAdmin";
 import GalleryAdmin from "./components/admin/GalleryAdmin";
 import Gallery from "./components/Gallery";
+import ContributorsAdmin from "./components/admin/ContributorsAdmin";
 const router = createBrowserRouter([
   {
     path: "/",
@@ -63,6 +64,10 @@ const router = createBrowserRouter([
     {
   path: "gallery",
   element: <GalleryAdmin />
+},
+{
+  path: "contributors",
+  element: <ContributorsAdmin />
 },
     {
   path: "doctors",

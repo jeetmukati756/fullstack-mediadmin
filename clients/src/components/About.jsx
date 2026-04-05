@@ -12,7 +12,16 @@ const About = () => {
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, []);
+  const [contributors, setContributors] = useState([]);
+const [loading, setLoading] = useState(true);
 
+useEffect(() => {
+  fetch("https://fullstack-mediadmin.onrender.com/api/contributors")
+    .then(res => res.json())
+    .then(data => setContributors(data))
+    .catch(() => setContributors([]))
+    .finally(() => setLoading(false));
+}, []);
   const isUltraSmall = width <= 245;
 
   const dynamicCardPadding =
@@ -81,7 +90,76 @@ const About = () => {
           </p>
         </div>
       </section>
+<section style={{ padding: "60px 20px" }}>
+  <h2 style={{ textAlign: "center", marginBottom: "30px" }}>
+    Our Contributors
+  </h2>
 
+  <p style={{ textAlign: "center", marginBottom: "20px", color: "#64748b" }}>
+    Our contributors who support and strengthen our healthcare mission
+  </p>
+
+  <div
+    style={{
+      display: "grid",
+      gridTemplateColumns:
+        width > 992
+          ? "repeat(3,1fr)"
+          : width > 600
+          ? "repeat(2,1fr)"
+          : "1fr",
+      gap: "30px"
+    }}
+  >
+    {loading ? (
+  <p style={{ textAlign: "center" }}>Loading...</p>
+) : contributors.length === 0 ? (
+  <p style={{ textAlign: "center" }}>No Contributors Yet</p>
+) : (
+  contributors.map((c) => (
+    <div
+      key={c.id}
+      style={{
+        background: "#fff",
+        padding: "20px",
+        borderRadius: "15px",
+        textAlign: "center"
+      }}
+    >
+      {c.image_url ? (
+        <img
+          src={c.image_url}
+          alt={c.name}
+          style={{
+            width: "100px",
+            height: "100px",
+            borderRadius: "50%",
+            objectFit: "cover"
+          }}
+        />
+      ) : (
+        <div
+          style={{
+            width: "100px",
+            height: "100px",
+            borderRadius: "50%",
+            background: "#e2e8f0",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontSize: "12px"
+          }}
+        >
+          Photo Not Available
+        </div>
+      )}
+
+      <h4 style={{ marginTop: "10px" }}>{c.name}</h4>
+    </div>
+  ))
+)}
+  </div>
+</section>
       {/* MISSION VISION VALUES */}
       <section style={styles.mvvSection}>
         <div
