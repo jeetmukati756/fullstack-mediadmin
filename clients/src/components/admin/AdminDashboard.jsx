@@ -47,7 +47,7 @@ function AdminDashboard() {
           border-right: 1px solid rgba(255,255,255,0.4);
           box-shadow: 0 10px 30px rgba(0,0,0,0.1);
           box-sizing: border-box;
-          height: 100vh;        
+          height: 15vh;        
           overflow-y: auto;
           scrollbar-width: thin;
           scrollbar-color: #6366f1 #e2e8f0;
