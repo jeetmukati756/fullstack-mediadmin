@@ -157,6 +157,7 @@ function AdminDashboard() {
     gap: 0;
     border-right: none;
     border-bottom: 1px solid rgba(255,255,255,0.4);
+    height: auto !important; /* 
   }
 
   .logo {
