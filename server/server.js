@@ -530,9 +530,9 @@ invalidate: true,
 const upload = multer({
   storage,
   fileFilter: (req, file, cb) => {
-    if (!file.mimetype.startsWith("image/")) {
-      return cb(new Error("Only images allowed"), false);
-    }
+    if (!file.mimetype.match(/^image\/(jpeg|png|jpg|webp)$/)) {
+  return cb(new Error("Only valid images allowed"), false);
+}
     cb(null, true);
   },
   limits: {
@@ -741,6 +741,130 @@ if (req.file) {
 }
 
       res.json({ message: "Doctor updated" });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Server error" });
+    }
+  }
+);
+
+
+/* ---------------- GALLERY ---------------- */
+
+// 🔹 STORAGE (Cloudinary)
+const galleryStorage = new CloudinaryStorage({
+  cloudinary: cloudinary,
+  params: async () => {
+    return {
+      folder: "gallery",
+      resource_type: "image"
+    };
+  }
+});
+
+const galleryUpload = multer({
+  storage: galleryStorage,
+  fileFilter: (req, file, cb) => {
+    if (!file.mimetype.startsWith("image/")) {
+      return cb(new Error("Only images allowed"), false);
+    }
+    cb(null, true);
+  },
+  limits: {
+    fileSize: 2 * 1024 * 1024
+  }
+});
+
+// 🔹 GET ALL (PUBLIC)
+app.get("/api/gallery", async (req, res) => {
+  try {
+    const sort = req.query.sort === "oldest" ? "ASC" : "DESC";
+
+    const result = await pool.query(
+      `SELECT * FROM gallery ORDER BY created_at ${sort}`
+    );
+
+    res.json(result.rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Server error" });
+  }
+});
+
+// 🔹 ADD IMAGE (ADMIN)
+app.post(
+  "/api/gallery",
+  authenticateToken,
+  (req, res, next) => {
+    if (req.user.role !== "admin") {
+      return res.status(403).json({ message: "Admin only" });
+    }
+    next();
+  },
+  (req, res, next) => {
+    galleryUpload.single("image")(req, res, function (err) {
+      if (err) return res.status(400).json({ message: err.message });
+      next();
+    });
+  },
+  async (req, res) => {
+    try {
+      // 🔥 LIMIT CHECK (max 50)
+      const count = await pool.query("SELECT COUNT(*) FROM gallery");
+      if (parseInt(count.rows[0].count) >= 50) {
+        return res.status(400).json({ message: "Gallery limit reached" });
+      }
+
+      const { caption } = req.body;
+
+      const image_url = req.file?.path;
+      const public_id = req.file?.filename;
+
+      await pool.query(
+        `INSERT INTO gallery (image_url, public_id, caption)
+         VALUES ($1,$2,$3)`,
+        [image_url, public_id, caption || ""]
+      );
+
+      res.json({ message: "Image added" });
+
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Server error" });
+    }
+  }
+);
+
+// 🔹 DELETE IMAGE
+app.delete("/api/gallery/:id",
+  authenticateToken,
+  async (req, res) => {
+    if (req.user.role !== "admin") {
+      return res.status(403).json({ message: "Admin only" });
+    }
+
+    try {
+      const id = req.params.id;
+
+      const result = await pool.query(
+        "SELECT public_id FROM gallery WHERE id=$1",
+        [id]
+      );
+
+      if (result.rows.length === 0) {
+        return res.status(404).json({ message: "Not found" });
+      }
+
+      const public_id = result.rows[0].public_id;
+
+      if (public_id) {
+        await cloudinary.uploader.destroy(public_id);
+      }
+
+      await pool.query("DELETE FROM gallery WHERE id=$1", [id]);
+
+      res.json({ message: "Deleted" });
+
     } catch (err) {
       console.error(err);
       res.status(500).json({ message: "Server error" });
