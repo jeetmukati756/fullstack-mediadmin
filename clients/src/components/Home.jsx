@@ -5,10 +5,12 @@ const topImage = "/img1.jpg";
 const API = "https://fullstack-mediadmin.onrender.com";
 const base = "https://res.cloudinary.com/dtazvhqre/image/upload/f_auto,q_auto/posters/";
 
+const version = Date.now(); // 👈 ye line add kar
+
 const posterImages = [
-base + "poster1?v=" + Date.now(),
-base + "poster2?v=" + Date.now(),
-base + "poster3?v=" + Date.now()
+  base + "poster1?v=" + version,
+  base + "poster2?v=" + version,
+  base + "poster3?v=" + version
 ];
 const Home = () => {
   const [currentPoster, setCurrentPoster] = useState(0);
@@ -22,20 +24,27 @@ const [isSmall, setIsSmall] = useState(
 
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentPoster((prev) => (prev + 1) % posterImages.length);
-    }, 4000);
-    return () => clearInterval(interval);
-  }, []);
+  const interval = setInterval(() => {
+    setCurrentPoster((prev) => (prev + 1) % posterImages.length);
+  }, 4000);
+
+  return () => clearInterval(interval);
+}, [posterImages.length]);
 
   useEffect(() => {
-    const handleResize = () => {
+  let timeout;
+
+  const handleResize = () => {
+    clearTimeout(timeout);
+    timeout = setTimeout(() => {
       setIsMobile(window.innerWidth <= 900);
       setIsSmall(window.innerWidth <= 320);
-    };
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
+    }, 150);
+  };
+
+  window.addEventListener("resize", handleResize);
+  return () => window.removeEventListener("resize", handleResize);
+}, []);
 
   const handleNext = () =>
     setCurrentPoster((prev) => (prev + 1) % posterImages.length);
