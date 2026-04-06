@@ -10,11 +10,11 @@ const { Pool } = require("pg");
 const { body, validationResult } = require("express-validator");
 const helmet = require("helmet");
 const rateLimit = require("express-rate-limit");
-const { ipKeyGenerator } = rateLimit;const SibApiV3Sdk = require("sib-api-v3-sdk");
+const SibApiV3Sdk = require("sib-api-v3-sdk");
 
 const app = express();
 
-
+const JWT_ISSUER = process.env.JWT_ISSUER || "mediadmin";
 const client = SibApiV3Sdk.ApiClient.instance;
 const apiKey = client.authentications["api-key"];
 
@@ -36,17 +36,29 @@ if (!SECRET_KEY) {
 const { v2: cloudinary } = require("cloudinary");
 const { CloudinaryStorage } = require("multer-storage-cloudinary");
 
-
+if (!process.env.CLOUD_NAME || !process.env.CLOUDINARY_API_KEY || !process.env.CLOUDINARY_API_SECRET) {
+  throw new Error("Cloudinary env missing");
+}
 cloudinary.config({
   cloud_name: process.env.CLOUD_NAME,
-  api_key: process.env.API_KEY,
-  api_secret: process.env.API_SECRET
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET
 });
 /* ---------------- SECURITY ---------------- */
 app.use(
   helmet({
+    referrerPolicy: { policy: "no-referrer" },
     crossOriginResourcePolicy: false,
-    contentSecurityPolicy: false
+    contentSecurityPolicy: {
+  directives: {
+    defaultSrc: ["'self'"],
+    imgSrc: ["'self'", "data:", "https://res.cloudinary.com"],
+    scriptSrc: ["'self'", "'unsafe-inline'"],
+    styleSrc: ["'self'", "'unsafe-inline'"],
+    fontSrc: ["'self'", "https:", "data:"],
+    connectSrc: ["'self'", "https:"]
+  }
+}
   })
 );
 app.set("trust proxy", 1);
@@ -72,6 +84,7 @@ app.use(
 if (!origin || allowedOrigins.includes(origin)) {
   callback(null, true);
 } else {
+  console.log("Blocked CORS:", origin);
   callback(new Error("Not allowed by CORS"));
 }
     },
@@ -82,13 +95,39 @@ if (!origin || allowedOrigins.includes(origin)) {
 );
 
 app.use(express.json());
-app.use((req, res, next) => {
-  if (req.body) {
-    for (let key in req.body) {
-      if (typeof req.body[key] === "string") {
-        req.body[key] = req.body[key].replace(/</g, "&lt;").replace(/>/g, "&gt;");
+function sanitizeInput(obj) {
+  if (typeof obj === "string") {
+    return obj.replace(/[<>&'"]/g, (c) => ({
+      '<': '&lt;',
+      '>': '&gt;',
+      '&': '&amp;',
+      '"': '&quot;',
+      "'": '&#39;'
+    }[c]));
+  }
+
+  if (Array.isArray(obj)) {
+    return obj.map(sanitizeInput);
+  }
+
+  if (typeof obj === "object" && obj !== null) {
+    const newObj = {};
+    for (let key in obj) {
+      if (key === "password" || key === "otp") {
+        newObj[key] = obj[key]; // skip sensitive
+      } else {
+        newObj[key] = sanitizeInput(obj[key]);
       }
     }
+    return newObj;
+  }
+
+  return obj;
+}
+
+app.use((req, res, next) => {
+  if (req.body && Object.keys(req.body).length > 0) {
+    req.body = sanitizeInput(req.body);
   }
   next();
 });
@@ -120,7 +159,7 @@ if (!authHeader.startsWith("Bearer ")) {
 }
   const token = authHeader.split(" ")[1];
 
- jwt.verify(token, SECRET_KEY, (err, user) => {
+ jwt.verify(token, SECRET_KEY, { issuer: JWT_ISSUER }, (err, user) => {
   if (err) {
     if (err.name === "TokenExpiredError") {
       return res.status(401).json({ message: "Token expired" });
@@ -185,12 +224,14 @@ if (searchKey === "fullName") {
   phone: "phone"
 };
 
+
 if (!columnMap.hasOwnProperty(searchKey)) {
   return res.status(400).json({ message: "Invalid search key" });
 }
-
 const column = columnMap[searchKey];
-
+if (!column) {
+  return res.status(400).json({ message: "Invalid search key" });
+}
 user = await pool.query(
   `SELECT id FROM users WHERE ${column} = $1`,
   [value]
@@ -269,21 +310,25 @@ app.get("/api/all-attendance-stats", authenticateToken, async (req, res) => {
   try {
     const result = await pool.query(`
       SELECT 
-  u.id,
-  u.firstname || ' ' || u.lastname AS name,
+        u.id,
+        u.firstname || ' ' || u.lastname AS name,
 
-  COUNT(CASE WHEN a.morning = true THEN 1 END)::int AS morning,
-  COUNT(CASE WHEN a.afternoon = true THEN 1 END)::int AS afternoon,
-  COUNT(CASE WHEN a.night = true THEN 1 END)::int AS night,
+        COUNT(DISTINCT a.date) AS marked_days,
 
-  COUNT(CASE WHEN a.status = 'present' THEN 1 END)::int AS present,
-  COUNT(CASE WHEN a.status = 'absent' THEN 1 END)::int AS absent
+        COUNT(CASE WHEN a.morning = true THEN 1 END)::int AS morning,
+        COUNT(CASE WHEN a.afternoon = true THEN 1 END)::int AS afternoon,
+        COUNT(CASE WHEN a.night = true THEN 1 END)::int AS night,
 
-FROM users u
-LEFT JOIN attendance a
-ON u.id = a.user_id AND a.date BETWEEN $1 AND $2
-WHERE u.role = 'staff'
-GROUP BY u.id
+        COUNT(CASE WHEN a.status = 'present' THEN 1 END)::int AS present,
+        COUNT(CASE WHEN a.status = 'absent' THEN 1 END)::int AS absent
+
+      FROM users u
+      LEFT JOIN attendance a
+        ON u.id = a.user_id 
+        AND a.date BETWEEN $1 AND $2
+
+      WHERE u.role = 'staff'
+      GROUP BY u.id, u.firstname, u.lastname
     `, [from, to]);
 
     const start = new Date(from);
@@ -295,31 +340,15 @@ GROUP BY u.id
     const totalDays =
       Math.floor((end - start) / (1000 * 60 * 60 * 24)) + 1;
 
-    const finalData = [];
-
-    for (const r of result.rows) {
-
-      const markedDaysQuery = await pool.query(`
-        SELECT COUNT(DISTINCT date) as days
-        FROM attendance
-        WHERE user_id = $1
-        AND date BETWEEN $2 AND $3
-      `, [r.id, from, to]);
-
-      const markedDays = parseInt(markedDaysQuery.rows[0].days);
-
-      const notMarked = totalDays - markedDays;
-
-      finalData.push({
-  name: r.name,
-  morning: parseInt(r.morning),
-  afternoon: parseInt(r.afternoon),
-  night: parseInt(r.night),
-  present: parseInt(r.present), // ✅ ADD THIS
-  absent: parseInt(r.absent),
-  notMarked: notMarked
-});
-    }
+    const finalData = result.rows.map(r => ({
+      name: r.name,
+      morning: parseInt(r.morning),
+      afternoon: parseInt(r.afternoon),
+      night: parseInt(r.night),
+      present: parseInt(r.present),
+      absent: parseInt(r.absent),
+      notMarked: Math.max(0, totalDays - parseInt(r.marked_days))
+    }));
 
     res.json(finalData);
 
@@ -426,7 +455,10 @@ if (searchKey === "fullName") {
     phone: "phone"
   };
 
-  const column = columnMap[searchKey];
+ if (!columnMap.hasOwnProperty(searchKey)) {
+  return res.status(400).json({ message: "Invalid search key" });
+}
+const column = columnMap[searchKey];
 
   if (!column) {
     return res.status(400).json({ message: "Invalid search key" });
@@ -554,7 +586,8 @@ const doctorStorage = new CloudinaryStorage({
 const doctorUpload = multer({
   storage: doctorStorage,
   fileFilter: (req, file, cb) => {
-    if (!file.mimetype.startsWith("image/")) {
+    const allowed = ["image/jpeg","image/png","image/webp","image/jpg"];
+if (!allowed.includes(file.mimetype)) {
       return cb(new Error("Only images allowed"), false);
     }
     cb(null, true);
@@ -590,14 +623,20 @@ app.post(
   },
   (req, res, next) => {
     doctorUpload.single("image")(req, res, function (err) {
-      if (err) return res.status(400).json({ message: err.message });
-      next();
-    });
+  if (err instanceof multer.MulterError) {
+    return res.status(400).json({ message: err.message });
+  } else if (err) {
+    return res.status(400).json({ message: err.message });
+  }
+  next();
+});
   },
   async (req, res) => {
     try {
       const { name, degree, description, order_index } = req.body;
-
+if (!req.file) {
+  return res.status(400).json({ message: "Image required" });
+}
       const image_url = req.file?.path || null;
 const public_id = req.file?.filename || null;
 
@@ -624,7 +663,10 @@ app.delete("/api/doctors/:id",
     }
 
     try {
-      const id = req.params.id;
+      const id = parseInt(req.params.id);
+if (isNaN(id)) {
+  return res.status(400).json({ message: "Invalid ID" });
+}
 
       // 🔥 get public_id first
       const result = await pool.query(
@@ -666,20 +708,30 @@ app.put("/api/doctors/reorder", authenticateToken, async (req, res) => {
   }
 
   try {
-    const client = await pool.connect();
-    await client.query("BEGIN");
+    const dbClient = await pool.connect();
 
-    for (let i = 0; i < order.length; i++) {
-      await client.query(
-        "UPDATE doctors SET order_index=$1 WHERE id=$2",
-        [i, order[i]]
-      );
+    try {
+      await dbClient.query("BEGIN");
+
+      for (let i = 0; i < order.length; i++) {
+        await dbClient.query(
+          "UPDATE doctors SET order_index=$1 WHERE id=$2",
+          [i, order[i]]
+        );
+      }
+
+      await dbClient.query("COMMIT");
+      res.json({ message: "Reordered successfully" });
+
+    } catch (err) {
+      await dbClient.query("ROLLBACK");
+      console.error(err);
+      res.status(500).json({ message: "Server error" });
+
+    } finally {
+      dbClient.release();
     }
 
-    await client.query("COMMIT");
-    client.release();
-
-    res.json({ message: "Reordered successfully" });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Server error" });
@@ -698,20 +750,29 @@ app.put("/api/doctors/:id",
   },
   (req, res, next) => {
     doctorUpload.single("image")(req, res, function (err) {
-      if (err) return res.status(400).json({ message: err.message });
-      next();
-    });
+  if (err instanceof multer.MulterError) {
+    return res.status(400).json({ message: err.message });
+  } else if (err) {
+    return res.status(400).json({ message: err.message });
+  }
+  next();
+});
   },
   async (req, res) => {
     try {
-      const id = req.params.id;
+      const id = parseInt(req.params.id);
+if (isNaN(id)) {
+  return res.status(400).json({ message: "Invalid ID" });
+}
 const { name, degree, description, order_index } = req.body;
 
 const existing = await pool.query(
   "SELECT public_id FROM doctors WHERE id=$1",
   [id]
 );
-
+if (existing.rows.length === 0) {
+  return res.status(404).json({ message: "Doctor not found" });
+}
 let public_id = existing.rows[0]?.public_id || null;
 let image_url = null;
 
@@ -760,7 +821,8 @@ const contributorStorage = new CloudinaryStorage({
 const contributorUpload = multer({
   storage: contributorStorage,
   fileFilter: (req, file, cb) => {
-    if (!file.mimetype.startsWith("image/")) {
+    const allowed = ["image/jpeg","image/png","image/webp","image/jpg"];
+if (!allowed.includes(file.mimetype)) {
       return cb(new Error("Only images allowed"), false);
     }
     cb(null, true);
@@ -791,14 +853,20 @@ app.post(
   },
   (req, res, next) => {
     contributorUpload.single("image")(req, res, function (err) {
-      if (err) return res.status(400).json({ message: err.message });
+      if (err instanceof multer.MulterError) {
+  return res.status(400).json({ message: err.message });
+} else if (err) {
+  return res.status(400).json({ message: err.message });
+}
       next();
     });
   },
   async (req, res) => {
     try {
       const { name } = req.body;
-
+if (!req.file) {
+  return res.status(400).json({ message: "Image required" });
+}
       const image_url = req.file?.path || null;
       const public_id = req.file?.filename || null;
 
@@ -824,7 +892,10 @@ app.delete("/api/contributors/:id",
     }
 
     try {
-      const id = req.params.id;
+      const id = parseInt(req.params.id);
+if (isNaN(id)) {
+  return res.status(400).json({ message: "Invalid ID" });
+}
 
       const result = await pool.query(
         "SELECT public_id FROM contributors WHERE id=$1",
@@ -867,7 +938,8 @@ const galleryStorage = new CloudinaryStorage({
 const galleryUpload = multer({
   storage: galleryStorage,
   fileFilter: (req, file, cb) => {
-    if (!file.mimetype.startsWith("image/")) {
+    const allowed = ["image/jpeg","image/png","image/webp","image/jpg"];
+if (!allowed.includes(file.mimetype)) {
       return cb(new Error("Only images allowed"), false);
     }
     cb(null, true);
@@ -910,30 +982,43 @@ app.post(
     });
   },
   async (req, res) => {
-    try {
-      // 🔥 LIMIT CHECK (max 50)
-      const count = await pool.query("SELECT COUNT(*) FROM gallery");
-      if (parseInt(count.rows[0].count) >= 50) {
-        return res.status(400).json({ message: "Gallery limit reached" });
-      }
+    const client = await pool.connect();
+try {
+  await client.query("BEGIN");
 
-      const { caption } = req.body;
+  const count = await client.query("SELECT COUNT(*) FROM gallery FOR UPDATE");
 
-      const image_url = req.file?.path;
-      const public_id = req.file?.filename;
+  if (parseInt(count.rows[0].count) >= 50) {
+    await client.query("ROLLBACK");
+    return res.status(400).json({ message: "Gallery limit reached" });
+  }
 
-      await pool.query(
-        `INSERT INTO gallery (image_url, public_id, caption)
-         VALUES ($1,$2,$3)`,
-        [image_url, public_id, caption || ""]
-      );
+  const { caption } = req.body;
+  const image_url = req.file?.path;
+  const public_id = req.file?.filename;
 
-      res.json({ message: "Image added" });
+  if (!req.file) {
+    await client.query("ROLLBACK");
+    return res.status(400).json({ message: "Image required" });
+  }
 
-    } catch (err) {
-      console.error(err);
-      res.status(500).json({ message: "Server error" });
-    }
+  await client.query(
+    `INSERT INTO gallery (image_url, public_id, caption)
+     VALUES ($1,$2,$3)`,
+    [image_url, public_id, caption || ""]
+  );
+
+  await client.query("COMMIT");
+
+  res.json({ message: "Image added" });
+
+} catch (err) {
+  await client.query("ROLLBACK");
+  console.error(err);
+  res.status(500).json({ message: "Server error" });
+} finally {
+  client.release();
+}
   }
 );
 
@@ -946,7 +1031,10 @@ app.delete("/api/gallery/:id",
     }
 
     try {
-      const id = req.params.id;
+      const id = parseInt(req.params.id);
+if (isNaN(id)) {
+  return res.status(400).json({ message: "Invalid ID" });
+}
 
       const result = await pool.query(
         "SELECT public_id FROM gallery WHERE id=$1",
@@ -994,10 +1082,6 @@ app.post(
 },
   async (req, res) => {
 
-    if (!req.file) {
-      return res.status(400).json({ message: "No file uploaded" });
-    }
-
     if (!req.file || !req.file.path) {
   return res.status(400).json({ message: "Upload failed" });
 }
@@ -1013,8 +1097,8 @@ const otpLimiter = rateLimit({
   max: 3,
   message: "Too many OTP requests. Try again later",
   keyGenerator: (req) => {
-    return req.body.email + "_" + ipKeyGenerator(req);
-  },
+  return (req.body.email || "unknown") + "_" + req.ip;
+},
 });
 
 app.post("/api/send-reset-otp", otpLimiter, async (req, res) => {
@@ -1043,11 +1127,11 @@ app.post("/api/send-reset-otp", otpLimiter, async (req, res) => {
     await dbClient.query("BEGIN");
 
     const existingOTP = await dbClient.query(
-      `SELECT * FROM password_resets 
-       WHERE email=$1 AND expires_at > NOW() 
-       FOR UPDATE`,
-      [email]
-    );
+  `SELECT id FROM password_resets 
+   WHERE email=$1 AND expires_at > NOW() 
+   LIMIT 1 FOR UPDATE`,
+  [email]
+);
 
     if (existingOTP.rows.length > 0) {
       await dbClient.query("ROLLBACK");
@@ -1060,7 +1144,8 @@ app.post("/api/send-reset-otp", otpLimiter, async (req, res) => {
     const expires = new Date(Date.now() + 5 * 60 * 1000);
 
     await dbClient.query(
-      "DELETE FROM password_resets WHERE expires_at < NOW()"
+      `DELETE FROM password_resets 
+WHERE expires_at < NOW() OR (verified = true AND expires_at < NOW())`
     );
 
     await dbClient.query(
@@ -1085,7 +1170,10 @@ app.post("/api/send-reset-otp", otpLimiter, async (req, res) => {
     };
     emailSender.to = [{ email }];
 
-    await apiInstance.sendTransacEmail(emailSender);
+    const response = await apiInstance.sendTransacEmail(emailSender);
+if (!response) {
+  throw new Error("Email send failed");
+}
 
     await dbClient.query("COMMIT");
 
@@ -1155,7 +1243,7 @@ const resetLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
   max: 5,
   keyGenerator: (req) => {
-    return req.body.email + "_" + ipKeyGenerator(req);
+    return (req.body.email || "unknown") + "_" + req.ip;
   },
 });
 app.post("/api/reset-password", resetLimiter, async (req, res) => {
@@ -1227,6 +1315,9 @@ app.post("/api/reset-password", resetLimiter, async (req, res) => {
 const loginLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
   max: 5,
+  keyGenerator: (req) => {
+    return (req.body.email || "unknown") + "_" + req.ip;
+  },
   message: "Too many login attempts, try again later",
 });
 app.post(
@@ -1269,15 +1360,17 @@ if (!isMatch) {
 
 
       const token = jwt.sign(
-{ id:user.id, email:user.email, role:user.role },
-SECRET_KEY,
-{ expiresIn:"12h" }
+  { id:user.id, email:user.email, role:user.role },
+  SECRET_KEY,
+  { expiresIn:"12h", issuer: JWT_ISSUER }
 );
 
       res.json({
 token,
 role:user.role,
-name:user.firstname
+name: user.firstname,
+// OR
+firstName: user.firstname
 });
 
     } catch (err) {
@@ -1459,7 +1552,7 @@ app.delete("/api/applications/:id", authenticateToken, async (req, res) => {
       return res.status(403).json({ message: "Admin only" });
     }
 
-    const id = req.params.id;
+    const id = parseInt(req.params.id);
 if (isNaN(id)) {
   return res.status(400).json({ message: "Invalid ID" });
 }
@@ -1636,7 +1729,7 @@ app.delete("/api/appointments/:id", authenticateToken, async (req, res) => {
       return res.status(403).json({ message: "Admin only" });
     }
 
-    const id = req.params.id;
+   const id = parseInt(req.params.id);
 if (isNaN(id)) {
   return res.status(400).json({ message: "Invalid ID" });
 }
@@ -1739,6 +1832,11 @@ app.post("/api/attendance", authenticateToken, async (req,res)=>{
 if (!Array.isArray(records) || records.length === 0) {
   return res.status(400).json({ message: "Invalid records array" });
 }
+for (const r of records) {
+  if (!r.user_id || !r.status) {
+    return res.status(400).json({ message: "Invalid record data" });
+  }
+}
   if(req.user.role !== "admin"){
     return res.status(403).json({message:"Admin only"})
   }
@@ -1812,11 +1910,27 @@ app.get("/api/my-attendance", authenticateToken, async (req,res)=>{
       ORDER BY d DESC
     `;
 
-    const result = await pool.query(query, [
-      userId,
-      from || new Date().toISOString().slice(0,10),
-      to || new Date().toISOString().slice(0,10)
-    ]);
+   const today = new Date().toISOString().slice(0,10);
+
+let startDate = from;
+let endDate = to;
+
+if (!from && !to) {
+  startDate = today;
+  endDate = today;
+} else if (from && !to) {
+  endDate = from;
+} else if (!from && to) {
+  startDate = to;
+}
+if (new Date(startDate) > new Date(endDate)) {
+  return res.status(400).json({ message: "Invalid date range" });
+}
+const result = await pool.query(query, [
+  userId,
+  startDate,
+  endDate
+]);
 
     res.json(result.rows);
 
@@ -1825,14 +1939,24 @@ app.get("/api/my-attendance", authenticateToken, async (req,res)=>{
     res.status(500).json({message:"Server error"});
   }
 });
-/* ---------------- ERROR HANDLER ---------------- */
-
 app.use((err, req, res, next) => {
   console.error(err.stack);
-  res.status(500).json({ 
-  message: "Internal Server Error",
-  error: process.env.NODE_ENV === "development" ? err.message : undefined
-});
+
+  if (err instanceof multer.MulterError) {
+    return res.status(400).json({ message: err.message });
+  }
+
+  if (
+    err.message === "Only valid images allowed" ||
+    err.message === "Only images allowed"
+  ) {
+    return res.status(400).json({ message: err.message });
+  }
+
+  res.status(500).json({
+    message: "Internal Server Error",
+    error: process.env.NODE_ENV === "development" ? err.message : undefined,
+  });
 });
 
 /* ---------------- START SERVER ---------------- */
