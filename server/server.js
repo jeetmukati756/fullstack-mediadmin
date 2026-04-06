@@ -986,12 +986,16 @@ app.post(
 try {
   await client.query("BEGIN");
 
-  const count = await client.query("SELECT COUNT(*) FROM gallery FOR UPDATE");
+  const countResult = await client.query("SELECT COUNT(*) FROM gallery");
+const count = parseInt(countResult.rows[0].count);
 
-  if (parseInt(count.rows[0].count) >= 50) {
-    await client.query("ROLLBACK");
-    return res.status(400).json({ message: "Gallery limit reached" });
-  }
+if (count >= 50) {
+  await client.query("ROLLBACK");
+  return res.status(400).json({ message: "Gallery limit reached" });
+}
+// 🔒 lock ek dummy row instead
+await client.query("SELECT id FROM gallery LIMIT 1 FOR UPDATE");
+
 
   const { caption } = req.body;
   const image_url = req.file?.path;
