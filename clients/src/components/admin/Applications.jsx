@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-
+import { useEffect, useState, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 function Applications() {
   const [applications, setApplications] = useState([]);
   const [filtered, setFiltered] = useState([]);
@@ -8,47 +8,15 @@ function Applications() {
   const [searchKey, setSearchKey] = useState("firstName");
 const [fromDate, setFromDate] = useState("");
 const [toDate, setToDate] = useState("");
-  const [token] = useState(localStorage.getItem("token"));
+  const getToken = () => localStorage.getItem("token");
   const API = "https://fullstack-mediadmin.onrender.com";
-  const formatDateForAPI = (date) => {
-  if (!date) return "";
-  return date; // 🔥 direct send (YYYY-MM-DD)
-};
+  const navigate = useNavigate();
 const handleUnauthorized = () => {
   localStorage.removeItem("token");
   localStorage.removeItem("role");
   window.dispatchEvent(new Event("authChanged"));
   alert("Session expired, login again");
-  window.location.href = "/login";
-};
-  const fetchApplications = async () => {
-  setLoading(true);
-
-  try {
-    let url = `${API}/api/applications`;
-
-    // ✅ date filter add
-    if (fromDate || toDate) {
-  url += `?from=${formatDateForAPI(fromDate)}&to=${formatDateForAPI(toDate)}`;
-}
-
-    const res = await fetch(url, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-if (res.status === 401) return handleUnauthorized();
-    const data = await res.json();
-
-    if (!res.ok) return alert(data.message);
-
-    setApplications(data);
-    setFiltered(data);
-
-  } catch (err) {
-    console.error(err);
-    alert("Failed to load applications");
-  } finally {
-    setLoading(false);
-  }
+  navigate("/login");
 };
 
   const deleteApplication = async (id) => {
@@ -57,7 +25,10 @@ if (res.status === 401) return handleUnauthorized();
   try {
     const res = await fetch(`${API}/api/applications/${id}`, {
       method: "DELETE",
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { 
+  "Content-Type": "application/json",
+  Authorization: `Bearer ${getToken()}` 
+},
     });
 if (res.status === 401) return handleUnauthorized();
     
@@ -88,9 +59,9 @@ const deleteAllApplications = async () => {
   try {
     const res = await fetch(`${API}/api/applications/delete-range`, {
       method: "DELETE",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
+      headers: { 
+  "Content-Type": "application/json",
+  Authorization: `Bearer ${getToken()}`
       },
       body: JSON.stringify({
         from: fromDate,
@@ -154,10 +125,42 @@ const downloadExcel = () => {
   link.click();
   document.body.removeChild(link);
 };
-  useEffect(() => {
-  fetchApplications();
-}, [fromDate, toDate]);
+  const fetchApplications = useCallback(async () => {
+  setLoading(true);
 
+  try {
+    let url = `${API}/api/applications`;
+
+    if (fromDate || toDate) {
+      url += `?from=${fromDate}&to=${toDate}`;
+    }
+
+    const res = await fetch(url, {
+      headers: { 
+  "Content-Type": "application/json",
+  Authorization: `Bearer ${getToken()}` 
+},
+    });
+
+    if (res.status === 401) return handleUnauthorized();
+
+    const data = await res.json();
+
+    if (!res.ok) return alert(data.message);
+
+    setApplications(data);
+    setFiltered(data);
+
+  } catch (err) {
+    console.error(err);
+    alert("Failed to load applications");
+  } finally {
+    setLoading(false);
+  }
+}, [fromDate, toDate]);
+useEffect(() => {
+  fetchApplications();
+}, [fetchApplications]);
   useEffect(() => {
   const q = search.toLowerCase();
 
