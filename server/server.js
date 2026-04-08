@@ -11,6 +11,7 @@ const { body, validationResult } = require("express-validator");
 const helmet = require("helmet");
 const rateLimit = require("express-rate-limit");
 const SibApiV3Sdk = require("sib-api-v3-sdk");
+const { ipKeyGenerator } = require("express-rate-limit");
 
 const app = express();
 
@@ -66,8 +67,8 @@ app.set("trust proxy", 1);
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 100,
-  message: "Too many requests, try again later",
-}); 
+  keyGenerator: (req, res) => ipKeyGenerator(req, res)
+});
 
 
 app.use("/api", limiter);
@@ -85,7 +86,7 @@ if (!origin || allowedOrigins.includes(origin)) {
   callback(null, true);
 } else {
   console.log("Blocked CORS:", origin);
-  callback(new Error("Not allowed by CORS"));
+  callback(null, false);
 }
     },
     methods: ["GET", "POST", "PUT", "DELETE"],
@@ -113,7 +114,7 @@ function sanitizeInput(obj) {
   if (typeof obj === "object" && obj !== null) {
     const newObj = {};
     for (let key in obj) {
-      if (key === "password" || key === "otp") {
+      if (key.toLowerCase().includes("password") || key.toLowerCase().includes("otp")) {
         newObj[key] = obj[key]; // skip sensitive
       } else {
         newObj[key] = sanitizeInput(obj[key]);
@@ -159,7 +160,10 @@ if (!authHeader.startsWith("Bearer ")) {
 }
   const token = authHeader.split(" ")[1];
 
- jwt.verify(token, SECRET_KEY, { issuer: JWT_ISSUER }, (err, user) => {
+ jwt.verify(token, SECRET_KEY, {
+  issuer: JWT_ISSUER,
+  algorithms: ["HS256"]
+}, (err, user) => {
   if (err) {
     if (err.name === "TokenExpiredError") {
       return res.status(401).json({ message: "Token expired" });
@@ -392,9 +396,8 @@ app.delete("/api/applications/delete-range", authenticateToken, async (req, res)
     }
 
     const { from, to } = req.body;
-
-    if (!from || !to) {
-      return res.status(400).json({ message: "Date range required" });
+    if (!from || !to || new Date(from) > new Date(to)) {
+  return res.status(400).json({ message: "Invalid date range" });
     }
 
     const result = await pool.query(
@@ -986,6 +989,7 @@ app.post(
 try {
   await client.query("BEGIN");
 
+  await client.query("LOCK TABLE gallery IN EXCLUSIVE MODE");
   const countResult = await client.query("SELECT COUNT(*) FROM gallery");
 const count = parseInt(countResult.rows[0].count);
 
@@ -993,8 +997,7 @@ if (count >= 50) {
   await client.query("ROLLBACK");
   return res.status(400).json({ message: "Gallery limit reached" });
 }
-// 🔒 lock ek dummy row instead
-await client.query("SELECT id FROM gallery LIMIT 1 FOR UPDATE");
+
 
 
   const { caption } = req.body;
@@ -1067,10 +1070,7 @@ if (isNaN(id)) {
 );
 /* ---------------- POSTER UPLOAD ---------------- */
 
-app.post(
-  "/api/upload-poster/:index",
-  authenticateToken,
-  async (req,res,next)=>{
+app.post("/api/upload-poster/:index",authenticateToken,async (req,res,next)=>{
     if(req.user.role !== "admin"){
       return res.status(403).json({message:"Admin only"})
     }
@@ -1085,24 +1085,28 @@ app.post(
   });
 },
   async (req, res) => {
-
+  try {
     if (!req.file || !req.file.path) {
-  return res.status(400).json({ message: "Upload failed" });
-}
+      return res.status(400).json({ message: "Upload failed" });
+    }
 
-return res.json({
-  message: "Poster updated successfully",
-  url: req.file.path
-});
+    res.json({
+      message: "Poster updated successfully",
+      url: req.file.path
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Server error" });
   }
+}
 );
 const otpLimiter = rateLimit({
   windowMs: 5 * 60 * 1000,
   max: 3,
   message: "Too many OTP requests. Try again later",
-  keyGenerator: (req) => {
-  return (req.body.email || "unknown") + "_" + req.ip;
-},
+  keyGenerator: (req, res) => {
+    return (req.body.email || "unknown") + "_" + ipKeyGenerator(req, res);
+  },
 });
 
 app.post("/api/send-reset-otp", otpLimiter, async (req, res) => {
@@ -1201,9 +1205,14 @@ if (!response) {
   }
 });
 app.post("/api/verify-reset-otp", verifyOtpLimiter, async (req,res)=>{
+  const {email,otp} = req.body
+  
+
+if (!email || !otp) {
+  return res.status(400).json({ message: "Email and OTP required" });
+}
 try{
 
-const {email,otp} = req.body
 
 const result = await pool.query(
 `SELECT * FROM password_resets 
@@ -1246,8 +1255,8 @@ res.status(500).json({message:"Server error"})
 const resetLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
   max: 5,
-  keyGenerator: (req) => {
-    return (req.body.email || "unknown") + "_" + req.ip;
+  keyGenerator: (req, res) => {
+    return (req.body.email || "unknown") + "_" + ipKeyGenerator(req, res);
   },
 });
 app.post("/api/reset-password", resetLimiter, async (req, res) => {
@@ -1319,10 +1328,10 @@ app.post("/api/reset-password", resetLimiter, async (req, res) => {
 const loginLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
   max: 5,
-  keyGenerator: (req) => {
-    return (req.body.email || "unknown") + "_" + req.ip;
-  },
   message: "Too many login attempts, try again later",
+  keyGenerator: (req, res) => {
+    return (req.body.email || "unknown") + "_" + ipKeyGenerator(req, res);
+  },
 });
 app.post(
   "/api/login",
@@ -1350,13 +1359,15 @@ body("password").notEmpty(),
 
       const user = result.rows[0];
 
-      if (!user) {
-        return res.status(401).json({ message: "Invalid credentials" });
-      }
+      const fakeHash = "$2b$10$1234567890123456789012u9Qw1q6rFz9F9l9F9l9F9l9F9l9F9l9F"; 
 
-      const isMatch = await bcrypt.compare(password, user.password);
+const isMatch = await bcrypt.compare(
+  password,
+  user ? user.password : fakeHash
+);
 
-if (!isMatch) {
+if (!user || !isMatch) {
+  await bcrypt.compare(password, fakeHash);
   return res.status(401).json({ message: "Invalid credentials" });
 }
 
@@ -1926,6 +1937,7 @@ if (!from && !to) {
   endDate = from;
 } else if (!from && to) {
   startDate = to;
+  endDate = to;
 }
 if (new Date(startDate) > new Date(endDate)) {
   return res.status(400).json({ message: "Invalid date range" });
