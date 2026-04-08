@@ -1,9 +1,17 @@
 import { useNavigate, Outlet, useLocation } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-
+import { useEffect } from "react";
 function AdminDashboard() {
   const navigate = useNavigate();
   const location = useLocation();
+  useEffect(() => {
+  const token = localStorage.getItem("token");
+  const role = localStorage.getItem("role");
+
+  if (!token || role !== "admin") {
+    navigate("/login");
+  }
+}, [navigate]);
 
   const handleLogout = () => {
     localStorage.removeItem("token");

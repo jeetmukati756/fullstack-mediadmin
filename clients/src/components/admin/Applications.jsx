@@ -8,9 +8,15 @@ function Applications() {
   const [searchKey, setSearchKey] = useState("firstName");
 const [fromDate, setFromDate] = useState("");
 const [toDate, setToDate] = useState("");
-  const token = localStorage.getItem("token");
+  const [token] = useState(localStorage.getItem("token"));
   const API = "https://fullstack-mediadmin.onrender.com";
-
+const handleUnauthorized = () => {
+  localStorage.removeItem("token");
+  localStorage.removeItem("role");
+  window.dispatchEvent(new Event("authChanged"));
+  alert("Session expired, login again");
+  window.location.href = "/login";
+};
   const fetchApplications = async () => {
   setLoading(true);
 
@@ -18,14 +24,14 @@ const [toDate, setToDate] = useState("");
     let url = `${API}/api/applications`;
 
     // ✅ date filter add
-    if (fromDate && toDate) {
-      url += `?from=${fromDate}&to=${toDate}`;
-    }
+    if (fromDate || toDate) {
+  url += `?from=${fromDate || ""}&to=${toDate || ""}`;
+}
 
     const res = await fetch(url, {
       headers: { Authorization: `Bearer ${token}` },
     });
-
+if (res.status === 401) return handleUnauthorized();
     const data = await res.json();
 
     if (!res.ok) return alert(data.message);
@@ -49,8 +55,8 @@ const [toDate, setToDate] = useState("");
       method: "DELETE",
       headers: { Authorization: `Bearer ${token}` },
     });
-
-    if (!res) throw new Error("No response from server");
+if (res.status === 401) return handleUnauthorized();
+    
 
     const data = await res.json();
 
@@ -68,9 +74,9 @@ const [toDate, setToDate] = useState("");
   }
 };
 const deleteAllApplications = async () => {
-  if (!fromDate || !toDate) {
-    return alert("Select date range first");
-  }
+  if (!fromDate && !toDate) {
+  return alert("Select at least one date");
+}
 
   if (!window.confirm("Delete ALL applications in selected date range?"))
     return;
@@ -87,7 +93,7 @@ const deleteAllApplications = async () => {
         to: toDate,
       }),
     });
-
+if (res.status === 401) return handleUnauthorized();
     const data = await res.json();
 
     if (!res.ok) return alert(data.message);
@@ -145,8 +151,8 @@ const downloadExcel = () => {
   document.body.removeChild(link);
 };
   useEffect(() => {
-    fetchApplications();
-  }, []);
+  fetchApplications();
+}, [fromDate, toDate]);
 
   useEffect(() => {
   const q = search.toLowerCase();
@@ -159,7 +165,7 @@ const downloadExcel = () => {
         return formatDate(a.dob).toLowerCase().includes(q);
       }
 
-      const value = a[searchKey];
+      const value = a?.[searchKey];
       if (value === undefined || value === null) return false;
 
       return value.toString().toLowerCase().includes(q);
@@ -168,8 +174,9 @@ const downloadExcel = () => {
 }, [search, searchKey, applications]);
 
   const formatDate = (date) => {
-    return new Date(date).toLocaleDateString();
-  };
+  if (!date) return "";
+  return new Date(date).toLocaleDateString();
+};
 
   return (
     <>
