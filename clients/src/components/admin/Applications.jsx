@@ -10,6 +10,12 @@ const [fromDate, setFromDate] = useState("");
 const [toDate, setToDate] = useState("");
   const [token] = useState(localStorage.getItem("token"));
   const API = "https://fullstack-mediadmin.onrender.com";
+  const formatDateForAPI = (date) => {
+  if (!date) return "";
+  const d = new Date(date);
+  d.setHours(12, 0, 0, 0); // 🔥 important (timezone fix)
+  return d.toISOString().split("T")[0];
+};
 const handleUnauthorized = () => {
   localStorage.removeItem("token");
   localStorage.removeItem("role");
@@ -25,7 +31,7 @@ const handleUnauthorized = () => {
 
     // ✅ date filter add
     if (fromDate || toDate) {
-  url += `?from=${fromDate || ""}&to=${toDate || ""}`;
+  url += `?from=${formatDateForAPI(fromDate)}&to=${formatDateForAPI(toDate)}`;
 }
 
     const res = await fetch(url, {
