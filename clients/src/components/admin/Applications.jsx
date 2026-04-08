@@ -12,9 +12,7 @@ const [toDate, setToDate] = useState("");
   const API = "https://fullstack-mediadmin.onrender.com";
   const formatDateForAPI = (date) => {
   if (!date) return "";
-  const d = new Date(date);
-  d.setHours(12, 0, 0, 0); // 🔥 important (timezone fix)
-  return d.toISOString().split("T")[0];
+  return date; // 🔥 direct send (YYYY-MM-DD)
 };
 const handleUnauthorized = () => {
   localStorage.removeItem("token");

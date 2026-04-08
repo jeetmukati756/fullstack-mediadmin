@@ -389,33 +389,7 @@ ORDER BY id DESC
     res.status(500).json({ message: "Server error" });
   }
 });
-app.delete("/api/applications/delete-range", authenticateToken, async (req, res) => {
-  try {
-    if (req.user.role !== "admin") {
-      return res.status(403).json({ message: "Admin only" });
-    }
 
-    const { from, to } = req.body;
-    if (!from || !to || new Date(from) > new Date(to)) {
-  return res.status(400).json({ message: "Invalid date range" });
-    }
-
-    const result = await pool.query(
-      `DELETE FROM applications 
-       WHERE created_at::date BETWEEN $1::date AND $2::date`,
-      [from, to]
-    );
-
-    res.json({
-      message: "Applications deleted",
-      count: result.rowCount,
-    });
-
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Server error" });
-  }
-});
 app.delete("/api/attendance/user", authenticateToken, async (req,res)=>{
   const { searchKey, value, from, to } = req.body;
 if (!from || !to) {
@@ -1543,7 +1517,8 @@ app.get("/api/applications", authenticateToken, async (req, res) => {
     // ✅ DATE FILTER (ONLY CREATED DATE)
     if (from && to) {
       query += `
-        WHERE created_at::date BETWEEN $1::date AND $2::date
+        WHERE created_at >= $1::date 
+AND created_at < ($2::date + INTERVAL '1 day')
       `;
       values.push(from, to);
     }
@@ -1583,7 +1558,33 @@ if (isNaN(id)) {
     res.status(500).json({ message: "Server error" });
   }
 });
+app.delete("/api/applications/delete-range", authenticateToken, async (req, res) => {
+  try {
+    if (req.user.role !== "admin") {
+      return res.status(403).json({ message: "Admin only" });
+    }
 
+    const { from, to } = req.body;
+    if (!from || !to || new Date(from) > new Date(to)) {
+  return res.status(400).json({ message: "Invalid date range" });
+    }
+
+    const result = await pool.query(
+      `DELETE FROM applications 
+       WHERE created_at::date BETWEEN $1::date AND $2::date`,
+      [from, to]
+    );
+
+    res.json({
+      message: "Applications deleted",
+      count: result.rowCount,
+    });
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Server error" });
+  }
+});
 /* ---------------- APPOINTMENTS ---------------- */
 const appointmentLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
