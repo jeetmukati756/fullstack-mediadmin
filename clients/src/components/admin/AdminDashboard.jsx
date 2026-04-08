@@ -1,24 +1,61 @@
 import { useNavigate, Outlet, useLocation } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { useEffect } from "react";
+import { useEffect, useCallback } from "react";
 function AdminDashboard() {
   const navigate = useNavigate();
   const location = useLocation();
-  useEffect(() => {
-  const token = localStorage.getItem("token");
-  const role = localStorage.getItem("role");
+   const handleLogout = useCallback(() => {
+  localStorage.removeItem("token");
+  localStorage.removeItem("role");
+  localStorage.removeItem("name");
+  localStorage.removeItem("firstName");
 
-  if (!token || role !== "admin") {
-    navigate("/login");
-  }
+  window.dispatchEvent(new Event("authChanged"));
+  navigate("/login");
 }, [navigate]);
+  useEffect(() => {
+  const checkAuth = () => {
+    const token = localStorage.getItem("token");
+    const role = localStorage.getItem("role");
 
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("role");
-    window.dispatchEvent(new Event("authChanged"));
-    navigate("/login");
+    if (!token || role !== "admin") {
+      navigate("/login");
+    }
   };
+
+  checkAuth();
+
+  window.addEventListener("authChanged", checkAuth);
+
+  return () => {
+    window.removeEventListener("authChanged", checkAuth);
+  };
+}, [navigate]);
+useEffect(() => {
+  const checkTokenExpiry = () => {
+    const token = localStorage.getItem("token");
+
+    if (!token) return;
+
+    try {
+      const payload = JSON.parse(atob(token.split(".")[1]));
+      const exp = payload.exp * 1000;
+
+      if (Date.now() > exp) {
+        handleLogout();
+      }
+    } catch (err) {
+      handleLogout();
+    }
+  };
+
+  checkTokenExpiry();
+
+  const interval = setInterval(checkTokenExpiry, 60000); // 🔥 every 1 min
+
+  return () => clearInterval(interval); // cleanup
+}, [handleLogout]);
+ 
 
   const menuItems = [
     { name: "Doctors", path: "/admin/doctors" },
